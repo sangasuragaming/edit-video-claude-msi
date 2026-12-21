@@ -1,6 +1,7 @@
 // Usage:
 //   node render.mjs stills 1.2 7.5 ...        -> out/stills/t_<t>.jpg
-//   node render.mjs video [workers]            -> out/video_noaudio.mp4
+//   node render.mjs video [workers]            -> out/part_*.mp4
+//   EP=ep2 node render.mjs ...                 -> renders ep2/src/index.html into ep2/out
 import { chromium } from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -9,7 +10,9 @@ import { spawn } from 'node:child_process';
 
 const ROOT = path.dirname(new URL(import.meta.url).pathname);
 const FPS = 30;
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.jpg': 'image/jpeg', '.ttf': 'font/ttf', '.m4a': 'audio/mp4' };
+const EP = process.env.EP ? process.env.EP.replace(/[^a-z0-9_-]/gi, '') + '/' : '';
+const OUT = path.join(ROOT, EP, 'out');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.jpg': 'image/jpeg', '.ttf': 'font/ttf', '.m4a': 'audio/mp4', '.svg': 'image/svg+xml' };
 function serve() {
   return new Promise(res => {
     const srv = http.createServer((req, rsp) => {
@@ -24,7 +27,7 @@ async function openPage(browser, port) {
   const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
   page.on('pageerror', e => console.error('PAGEERROR', e.message));
   page.on('console', m => { if (m.type() === 'error') console.error('CONSOLE', m.text()); });
-  await page.goto(`http://localhost:${port}/src/index.html?render=1`);
+  await page.goto(`http://localhost:${port}/${EP}src/index.html?render=1`);
   await page.waitForFunction(() => window.ready && window.renderAt, null, { timeout: 120000 });
   await page.evaluate(() => window.ready);
   return page;
@@ -41,9 +44,9 @@ const port = srv.address().port;
 if (mode === 'stills') {
   const browser = await launch();
   const page = await openPage(browser, port);
-  fs.mkdirSync(path.join(ROOT, 'out/stills'), { recursive: true });
+  fs.mkdirSync(path.join(OUT, 'stills'), { recursive: true });
   for (const t of rest.map(Number)) {
-    fs.writeFileSync(path.join(ROOT, `out/stills/t_${t.toFixed(2)}.jpg`), await shot(page, t));
+    fs.writeFileSync(path.join(OUT, `stills/t_${t.toFixed(2)}.jpg`), await shot(page, t));
   }
   await browser.close();
 } else if (mode === 'video') {
@@ -55,7 +58,7 @@ if (mode === 'stills') {
   const t0 = Date.now();
   await Promise.all([...Array(workers)].map(async (_, w) => {
     const a = w * per, b = Math.min(N, a + per);
-    const out = path.join(ROOT, `out/part_${w}.mp4`);
+    const out = path.join(OUT, `part_${w}.mp4`);
     const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-',
       '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', '-r', String(FPS), out], { stdio: ['pipe', 'inherit', 'inherit'] });
     const browser = await launch(); const page = await openPage(browser, port);
@@ -66,7 +69,7 @@ if (mode === 'stills') {
     }
     ff.stdin.end(); await new Promise(r => ff.on('close', r)); await browser.close();
   }));
-  fs.writeFileSync(path.join(ROOT, 'out/parts.txt'), [...Array(workers)].map((_, w) => `file 'part_${w}.mp4'`).join('\n'));
+  fs.writeFileSync(path.join(OUT, 'parts.txt'), [...Array(workers)].map((_, w) => `file 'part_${w}.mp4'`).join('\n'));
   console.log('frames', N, 'done in', ((Date.now() - t0) / 1000).toFixed(0), 's');
 }
 srv.close();

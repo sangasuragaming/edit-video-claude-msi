@@ -1,0 +1,5 @@
+node_modules/
+out/part_*.mp4
+out/parts.txt
+out/stills/
+out/*.wav

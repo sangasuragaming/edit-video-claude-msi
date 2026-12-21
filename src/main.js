@@ -3,6 +3,7 @@
 import { THREE, W, H, clamp, lerp, p, eio, eo, pop, vis, rng, M, jitter, camera, lights, glow, canvasTex, imgPlane,
   skyBg, imageBg, island, tree, pine, palm, rock, cloud, lamp, setLamp, hip, box, rain, project, el, fx, rise, v3 } from './lib.js';
 import { CAPTIONS } from './captions.js';
+import { makeChar, blend, idle, walk, SIT_PENSIVE, READ, PRESENT, DOA, HOLD_UMB, STAND } from './char.js';
 
 export const DURATION = 101.5;
 const A = '../assets/img/';
@@ -24,6 +25,42 @@ function addScene(start, end) {
 const chip = (parent, text, top) => { const e = el(parent, text, 'chip', { top: top + 'px' }); e.dataset.base = 'translateX(-50%)'; return e; };
 const title = (parent, html, top, size) => el(parent, html, 'title', { top: top + 'px', ...(size ? { fontSize: size + 'px' } : {}) });
 
+function stool(h = .42) {
+  const g = new THREE.Group(), w = M(0x9a6a3c), w2 = M(0x7a4e2a);
+  const seat = new THREE.Mesh(new THREE.CylinderGeometry(.34, .32, .08, 9), w); seat.position.y = h; g.add(seat);
+  for (const [x, z] of [[.2, .2], [-.2, .2], [.2, -.2], [-.2, -.2]]) g.add(box(.06, h, .06, w2, x, h / 2, z));
+  return g;
+}
+function kampungHouse(seed = 1, roofCol = 0xa8443a) {
+  const g = new THREE.Group(), wall = M(0xb27a48), dark = M(0x6e4424), roof = M(roofCol), win = M(0xffd98a, { emissive: 0x4a3000 });
+  for (const x of [-.8, 0, .8]) for (const z of [-.55, .55]) g.add(box(.1, .65, .1, dark, x, .32, z));
+  g.add(box(2.0, .1, 1.4, dark, 0, .68, 0));
+  g.add(box(1.8, .95, 1.2, wall, 0, 1.2, 0));
+  for (const x of [-.5, .5]) g.add(box(.36, .42, .04, win, x, 1.25, .61));
+  g.add(box(.32, .62, .04, dark, 0, 1.05, .61));
+  const r = hip(2.4, .9, 1.7, roof); r.position.y = 1.67; g.add(r);
+  const tip = box(.08, .35, .08, M(0xe8c068), 0, 2.6, 0); g.add(tip);
+  for (let i = 0; i < 3; i++) g.add(box(.5, .05, .18, dark, 0, .55 - i * .18, .8 + i * .16));
+  return g;
+}
+function umbrellaModel() {
+  const g = new THREE.Group();
+  const stripes = canvasTex(1024, 64, (c, w, h) => { for (let i = 0; i < 12; i++) { c.fillStyle = i % 2 ? '#f6f1e4' : '#2f9a45'; c.fillRect(i * w / 12, 0, w / 12 + 1, h); } });
+  const prof = [[0, 0], [.2, -.04], [.45, -.13], [.72, -.27], [.98, -.43], [1.2, -.6]].map(([x, y]) => new THREE.Vector2(x, y));
+  const canopy = new THREE.Group(); canopy.position.y = 1.85; g.add(canopy);
+  const cm = new THREE.Mesh(new THREE.LatheGeometry(prof, 12), new THREE.MeshLambertMaterial({ map: stripes, side: THREE.DoubleSide, flatShading: true }));
+  canopy.add(cm);
+  const tipM = M(0x3a2a1a);
+  for (let i = 0; i < 12; i++) { const a = (i + .5) / 12 * Math.PI * 2; const tp = new THREE.Mesh(new THREE.ConeGeometry(.03, .09, 5), tipM); tp.position.set(Math.sin(a) * 1.2, -.63, Math.cos(a) * 1.2); canopy.add(tp); }
+  const fin = new THREE.Mesh(new THREE.CylinderGeometry(.03, .04, .22, 6), tipM); fin.position.y = .1; canopy.add(fin);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, 1.95, 6), M(0x8a8a90)); shaft.position.y = .9; g.add(shaft);
+  const hm = M(0x7a4a26);
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .3, 7), hm); grip.position.y = -.05; g.add(grip);
+  const hook = new THREE.Mesh(new THREE.TorusGeometry(.11, .045, 6, 10, Math.PI), hm); hook.position.set(-.11, -.2, 0); hook.rotation.z = Math.PI; g.add(hook);
+  g.userData.canopy = canopy;
+  return g;
+}
+
 // ======================================================================
 // Babak 1 — Hook (0 – 5.4)
 function buildS1() {
@@ -34,7 +71,8 @@ function buildS1() {
   const isl = island(2.3, { grass: 0x6f8f62, dirt: 0x6e5440, seed: 4 }); isl.position.y = -2.2; sc.add(isl);
   const t1 = tree(5, .95, 0x4f7f52); t1.position.set(-1.6, -2.2, -.6); sc.add(t1);
   const r1 = rock(9, .28); r1.position.set(1.45, -2.05, .6); sc.add(r1);
-  const ch = imgPlane(T.pensive, 2.55); ch.position.set(0, -2.25, .5); sc.add(ch);
+  s.ch = makeChar('main'); s.ch.root.position.set(0, -2.2, .35); s.ch.root.rotation.y = .3; sc.add(s.ch.root);
+  const st = stool(); st.position.set(0, -2.2, .35); sc.add(st);
   s.clouds = [];
   const cp = [[-1.15, .75, .7], [1.15, 1.0, .5], [-.5, 1.75, .2], [.75, 2.05, .1]];
   const ct = [.74, 1.52, 2.36, 3.38], names = ['kerja', 'duit', 'keluarga', 'kesihatan'];
@@ -55,6 +93,8 @@ function buildS1() {
       const [x, y] = project(new THREE.Vector3(c.pos.x, c.pos.y + bob - .62, c.pos.z + .4), s.camera);
       c.lab.style.left = x + 'px'; c.lab.style.top = y + 'px'; c.lab.style.opacity = clamp((t - c.t - .15) / .25);
     }
+    const sigh = Math.max(0, Math.sin(clamp(p(t, 3.3, 4.6)) * Math.PI));
+    s.ch.setPose({ ...SIT_PENSIVE, spineX: .3 + .025 * Math.sin(t * 1.4) + sigh * .08, neckZ: .16 + .03 * Math.sin(t * .9), neckX: .12 + sigh * .1, lHand: [.24, .1 - sigh * .04, .5] });
     s.rain.material.opacity = .45 * p(t, .2, 1.2);
     s.rain.userData.update(t);
     fx(s.title, ...rise(t, .25));
@@ -81,7 +121,11 @@ function buildS2() {
   // intro: reader on a little island
   s.intro = new THREE.Group();
   const isl = island(1.5, { seed: 12, grass: 0x6fb35a }); s.intro.add(isl);
-  const ch = imgPlane(T.read, 2.5); ch.position.set(0, -.05, .2); s.intro.add(ch);
+  s.ch = makeChar('main'); s.ch.root.scale.setScalar(.92); s.ch.root.position.z = .1; s.intro.add(s.ch.root);
+  const bk = new THREE.Group(); bk.position.set(0, .45, .5); bk.rotation.x = -1.0;
+  const cov = M(0x2e6b3f), pgM = M(0xfff6e0);
+  for (const sd of [1, -1]) { const h = new THREE.Group(); h.rotation.z = -sd * .28; const c = box(.27, .025, .36, cov, sd * .135, 0, 0); const pg = box(.25, .03, .33, pgM, sd * .125, .02, 0); h.add(c, pg); bk.add(h); }
+  s.ch.spine.add(bk);
   const pl = palm(3, .8); pl.position.set(-1.05, 0, -.3); s.intro.add(pl);
   s.intro.position.set(0, -2.9, 0); sc.add(s.intro);
   s.introGlow = glow(0xffd77a, 5); s.introGlow.position.set(0, -1.4, -1); s.introGlow.material.opacity = .35; sc.add(s.introGlow);
@@ -100,18 +144,20 @@ function buildS2() {
   s.lines = AYAT.map((a, i) => {
     const line = el(s.layer, '', 'arline ar', { top: (470 + i * 330) + 'px' });
     const spans = a.ar.map(w => el(line, w, ''));
-    const end = el(line, '\uFD3F' + a.end + '\uFD3E', '', { color: '#9fe3b7', fontSize: '80px' });
-    spans.forEach(sp => sp.style.display = 'inline-block');
+    const end = el(line, '\uFD3F' + a.end + '\uFD3E', '', { color: '#9fe3b7', fontSize: '66px' });
+    spans.forEach(sp => sp.style.display = 'inline-block'); end.style.display = 'inline-block';
     const tr = el(s.layer, a.tr, 'trans', { top: (680 + i * 330) + 'px' });
     return { line, spans, end, tr, a };
   });
   s.qtitle = title(s.layer, 'Kenapa diulang <em>2</em> kali?', 290);
+  s.x2 = el(s.layer, '×2', '', { position: 'absolute', left: '40px', top: '640px', width: '120px', height: '120px', borderRadius: '60px', background: '#ffc845', color: '#2a1a5a', fontWeight: 800, fontSize: '56px', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 8px 30px rgba(255,200,69,.5)' });
   s.update = (t) => {
     for (const m of s.stars) { m.rotation.set(t * m.userData.sp * 3, t * m.userData.sp * 4, 0); m.position.y = m.userData.y0 + Math.sin(t * .3 + m.userData.y0) * .2; }
     // intro reader
     const out = eio(p(t, 9.2, 9.9));
     s.intro.position.y = -2.9 - out * 4; s.intro.rotation.y = Math.sin(t * .5) * .08;
     s.introGlow.material.opacity = .35 * (1 - out) * vis(t, 5.4, 99, .6);
+    s.ch.setPose({ ...READ, neckX: .32 + .04 * Math.sin(t * 1.3), spineX: .05 + .01 * Math.sin(t * 1.8) });
     fx(s.big, ...rise(t, 5.6, 9.45));
     fx(s.chip, vis(t, 9.4, 17.45));
     // ayat lines: word-by-word reveal + karaoke highlight
@@ -129,15 +175,16 @@ function buildS2() {
       });
       L.end.style.opacity = clamp((t - L.a.t[3] - .3) / .4);
       // merge: line 1 moves down, line 2 moves up — they overlap
-      const dy = (i === 0 ? 165 : -165) * merge;
-      L.line.style.transform = `translateY(${dy}px)`;
-      L.line.style.opacity = lineVis * (1 - .35 * merge * (i === 0 ? 1 : 0));
+      const dy = (i === 0 ? 90 : -60) * merge;
+      L.line.style.transform = `translateY(${dy}px) scale(${1 - .12 * merge})`;
+      L.line.style.opacity = lineVis;
       fx(L.tr, vis(t, L.a.t[0] + .2, 17.4) * (1 - merge), (1 - eo(p(t, L.a.t[0] + .2, L.a.t[0] + .7))) * 20);
     });
     const qa = pop(t, 17.9, .55);
     s.q.scale.setScalar(Math.max(.001, qa * 1.3)); s.q.rotation.y = Math.sin(t * 2.2) * .35; s.q.position.y = -1.7 + Math.sin(t * 3) * .06;
     s.qGlow.material.opacity = qa * .6; s.qGlow.scale.setScalar(4.5 * qa);
     fx(s.qtitle, ...rise(t, 17.45));
+    fx(s.x2, vis(t, 17.7), 0, Math.max(.001, pop(t, 17.7, .5)));
   };
 }
 
@@ -153,10 +200,10 @@ function buildS4() {
   for (let i = 0; i < 5; i++) { const g = rock(60 + i, .12 + (i % 3) * .05, 0x9a96a6); g.position.set(-2.6 + i * 1.3, .05, 1.6 - (i % 2) * .5); sc.add(g); }
   // presenter behind a lectern
   s.pres = new THREE.Group();
-  const ust = imgPlane(T.ustaz, 2.1); ust.position.set(0, .25, -.1); s.pres.add(ust);
+  s.ust = makeChar('ustaz'); s.ust.root.position.set(-.4, 0, .2); s.ust.root.scale.setScalar(.9); s.pres.add(s.ust.root);
   const wood = M(0x8a5a32), wood2 = M(0x6e4424);
-  s.pres.add(box(1.25, 1.05, .55, wood, 0, .52, .45), box(1.45, .12, .75, wood2, 0, 1.08, .45));
-  const book = box(.9, .06, .55, M(0x2e6b3f), 0, 1.18, .5); book.rotation.x = -.25; s.pres.add(book);
+  s.pres.add(box(.75, .95, .5, wood, .6, .48, .45), box(.9, .1, .62, wood2, .6, .98, .45));
+  const book = box(.6, .05, .42, M(0x2e6b3f), .6, 1.07, .45); book.rotation.x = -.3; s.pres.add(book);
   sc.add(s.pres);
   // rock = kesulitan
   s.rock = rock(77, .95, 0x8b8696, 1); s.rock.position.set(0, .8, 0); sc.add(s.rock);
@@ -184,6 +231,12 @@ function buildS4() {
     // presenter slides in, then out
     const pin = eio(p(t, 19.5, 20.2)), pout = eio(p(t, 24.15, 24.75));
     s.pres.position.set(lerp(4.2, .9, pin) + pout * 3.6, 0, .6);
+    if (t < 20.25) { s.ust.setPose(walk(t)); s.ust.root.rotation.y = -1.35; }
+    else if (t < 24.1) {
+      const nod = Math.max(0, Math.sin(clamp(p(t, 21.9, 22.5)) * Math.PI)) * .15;
+      s.ust.setPose(blend(idle(t), { ...PRESENT, rHand: [-.66, 1.28 + .04 * Math.sin(t * 2.4), .12], rPole: [-1, -.2, -.3], neckX: -.1 + nod }, eo(p(t, 20.25, 20.8))));
+      s.ust.root.rotation.y = lerp(-1.35, .3, eio(p(t, 20.2, 20.7)));
+    } else { s.ust.setPose(walk(t)); s.ust.root.rotation.y = lerp(.3, 1.4, eio(p(t, 24.1, 24.35))); }
     // rock rises
     const rk = eo(p(t, 24.5, 25.2));
     s.rock.position.y = lerp(-1.2, .82, rk) + Math.sin(t * 1.3) * .03 * rk; s.rock.scale.setScalar(Math.max(.001, rk));
@@ -294,23 +347,14 @@ function buildS6() {
     o.position.set(x, k >= .8 ? .1 : 0, z); s.world.add(o);
   }
   for (let i = 0; i < 18; i++) { const st = rock(200 + i, .07 + r() * .06, 0x9c98a4); st.position.set(-6 + i * 1.3, .04, 1.9 + r() * .5); s.world.add(st); }
-  // house
-  const hs = new THREE.Group(), hw = M(0xb27a48), hr = M(0xa8443a);
-  hs.add(box(1.8, 1.0, 1.3, hw, 0, 1.0, 0)); hs.add(hip(2.3, .8, 1.8, hr)); hs.children[1].position.y = 1.5;
-  for (let i = 0; i < 4; i++) hs.add(box(.08, .5, .08, M(0x6e4424), -.8 + i * .53, .25, .6));
-  hs.position.set(4.2, 0, -2.6); s.world.add(hs);
-  s.ch = imgPlane(T.walk, 2.35); s.ch.position.set(0, 0, 1.0); sc.add(s.ch);
+  [[-2.6, -2.9, 0xa8443a], [3.6, -2.8, 0x9a3a4a], [8.8, -3.0, 0xa8443a]].forEach(([x, z, c], i) => { const hs = kampungHouse(i, c); hs.position.set(x, 0, z); hs.rotation.y = .15 - i * .1; s.world.add(hs); });
+  for (let i = 0; i < 7; i++) { const lp = new THREE.Group(); lp.add(box(.07, 1.8, .07, M(0x3a3a44), 0, .9, 0)); const lb = new THREE.Mesh(new THREE.IcosahedronGeometry(.12, 0), M(0xffe6a0, { emissive: 0x6a5000 })); lb.position.y = 1.85; lp.add(lb); lp.position.set(-4 + i * 3.1, 0, 2.2); s.world.add(lp); }
+  s.ch = makeChar('main'); s.ch.root.position.set(0, 0, 1.0); s.ch.root.rotation.y = .5; sc.add(s.ch.root);
   // umbrella
-  const stripes = canvasTex(512, 64, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#f4efe1' : '#2f9a45'; g.fillRect(i * w / 8, 0, w / 8 + 1, h); } });
-  s.umb = new THREE.Group();
-  const can = new THREE.Mesh(new THREE.ConeGeometry(1.25, .55, 8, 1, true), new THREE.MeshLambertMaterial({ map: stripes, side: THREE.DoubleSide, flatShading: true }));
-  can.position.y = .275; s.umb.add(can);
-  const tip = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .2, 5), M(0x5a3a22)); tip.position.y = .62; s.umb.add(tip);
-  const hdl = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, 1.0, 5), M(0x5a3a22)); hdl.position.y = -.25; s.umb.add(hdl);
-  s.umb.position.set(.05, 2.55, 1.0); sc.add(s.umb); s.can = can;
-  s.umbGlow = glow(0x9cf0b0, 3.4); s.umbGlow.position.set(0, 2.5, .8); sc.add(s.umbGlow);
+  s.umb = umbrellaModel(); sc.add(s.umb);
+  s.umbGlow = glow(0x9cf0b0, 3.6); sc.add(s.umbGlow);
   s.rain = rain(900, [-4.5, 4.5, -.2, 7, -1.5, 3.2], 13, { opacity: .5 }); sc.add(s.rain);
-  s.camera.position.set(0, 2.2, 10.8); s.camera.lookAt(0, 2.6, 0);
+  s.camera.position.set(0, 2.5, 11.6); s.camera.lookAt(0, 2.75, 0);
   // DOM
   s.t0 = title(s.layer, 'Satu lagi perkara <em>halus…</em>', 300);
   s.maa = el(s.layer, 'مَعَ', 'ar', { position: 'absolute', left: 0, right: 0, top: '250px', lineHeight: '1', textAlign: 'center', fontSize: '210px', fontWeight: 700, color: '#ffc845', textShadow: '0 10px 40px rgba(0,0,0,.4)' });
@@ -320,15 +364,23 @@ function buildS6() {
   s.update = (t) => {
     const lt = t - 54.1;
     s.world.position.x = -lt * .55;
-    s.ch.position.y = Math.abs(Math.sin(t * 5.2)) * .05;
-    s.ch.rotation.z = Math.sin(t * 5.2) * .015;
-    const appear = eo(p(t, 57.3, 57.75)), open = pop(t, 57.86, .55);
-    const o = Math.max(.001, open);
-    s.umb.scale.set(Math.max(.05, o) * Math.max(.001, appear), lerp(1.3, 1, clamp(open)) * Math.max(.001, appear), Math.max(.05, o) * Math.max(.001, appear));
-    s.umb.position.y = 2.55 + Math.abs(Math.sin(t * 5.2)) * .05; s.umb.rotation.z = Math.sin(t * 2.6) * .04;
-    s.umbGlow.material.opacity = clamp(open) * .45 * (1 - p(t, 58.6, 60));
-    const R = 1.2 * clamp(open);
-    s.rain.userData.update(t, (x, y, z) => R > .05 && y < 2.65 && Math.abs(x - .05) < R && Math.abs(z - 1.0) < R * .9);
+    const open = pop(t, 57.86, .6), oc = clamp(open);
+    const lift = eio(p(t, 57.5, 57.86));
+    s.ch.setPose({ ...walk(t, .9), ...HOLD_UMB, rHand: [lerp(-.44, -.3, lift), lerp(.0, .55, lift), lerp(.12, .3, lift)], rPole: [-1, -.5, -.4], neckX: -.08 * lift });
+    s.ch.root.rotation.y = .5;
+    s.ch.root.updateMatrixWorld(true);
+    const hp = new THREE.Vector3(); s.ch.arms.r.hand.getWorldPosition(hp);
+    const hd = new THREE.Vector3(); s.ch.head.getWorldPosition(hd);
+    // closed: upright beside the body; open: tilted so the canopy is centred over the head
+    const aim = new THREE.Vector3(hp.x + .05, hp.y + 2, hp.z).lerp(hd.clone().add(new THREE.Vector3(0, 1.45, 0)), lift).sub(hp).normalize();
+    s.umb.position.copy(hp); s.umb.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), aim);
+    s.umb.rotateZ(Math.sin(t * 2.6) * .025);
+    const cp = s.umb.userData.canopy;
+    cp.scale.set(lerp(.09, 1, Math.max(0, open)), lerp(2.1, 1, oc), lerp(.09, 1, Math.max(0, open)));
+    const apex = new THREE.Vector3(); cp.getWorldPosition(apex);
+    s.umbGlow.position.copy(apex); s.umbGlow.position.y -= .3; s.umbGlow.material.opacity = oc * .5 * (1 - p(t, 58.8, 60.2)); s.umbGlow.scale.setScalar(2 + 2.4 * oc);
+    const Rr = 1.22 * oc;
+    s.rain.userData.update(t, (x, y, z) => Rr > .05 && y < apex.y - .2 && Math.abs(x - apex.x) < Rr && Math.abs(z - apex.z) < Rr);
     s.camera.position.x = Math.sin(t * .3) * .2;
     fx(s.t0, ...rise(t, 54.35, 57.2));
     fx(s.maa, vis(t, 57.25), 0, .6 + .4 * pop(t, 57.25, .6));
@@ -422,11 +474,11 @@ function buildS8() {
   nb.position.set(.05, .06, .65); nb.rotation.y = -.08; sc.add(nb); s.nb = nb;
   s.lines = [
     { txt: 'Kemudahan kecil hari ni:', y: 230, a: 75.6, b: 76.9, size: 84, col: '#3b2391' },
-    { txt: '1. Secawan kopi panas', y: 470, a: 77.7, b: 78.9, size: 80, col: '#2d2a3e' },
-    { txt: '2. Mesej dari kawan', y: 660, a: 79.1, b: 80.1, size: 80, col: '#2d2a3e' },
-    { txt: '3. Matahari pagi', y: 850, a: 80.2, b: 81.1, size: 80, col: '#2d2a3e' },
+    { txt: '1. Dapat parking depan pintu', y: 470, a: 77.6, b: 78.9, size: 76, col: '#2d2a3e' },
+    { txt: '2. Hujan berhenti tepat masa nak keluar', y: 660, a: 79.0, b: 80.4, size: 76, col: '#2d2a3e' },
+    { txt: '3. Bateri telefon sempat cas', y: 850, a: 80.5, b: 81.7, size: 76, col: '#2d2a3e' },
   ];
-  for (const L of s.lines) { const c = document.createElement('canvas'); c.width = NW; c.height = 160; const g = c.getContext('2d'); g.font = `700 ${L.size}px Caveat`; g.fillStyle = L.col; g.fillText(L.txt, 90, 110); L.c = c; L.w = Math.min(NW - 90, 90 + g.measureText(L.txt).width); }
+  for (const L of s.lines) { const c = document.createElement('canvas'); c.width = NW; c.height = 160; const g = c.getContext('2d'); g.font = `700 ${L.size}px Caveat`; const mw = g.measureText(L.txt).width; if (mw > NW - 140) { L.size = Math.floor(L.size * (NW - 140) / mw); g.font = `700 ${L.size}px Caveat`; } g.fillStyle = L.col; g.fillText(L.txt, 90, 110); L.c = c; L.w = Math.min(NW - 90, 90 + g.measureText(L.txt).width); }
   // pen
   s.pen = new THREE.Group();
   const body = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 1.1, 6), M(0xffc845)); body.position.y = .62;
@@ -434,21 +486,28 @@ function buildS8() {
   s.pen.add(body, nib); s.pen.rotation.set(.35, 0, -.45); sc.add(s.pen);
   // icons
   s.icons = [];
-  const cup = new THREE.Group();
-  cup.add(new THREE.Mesh(new THREE.CylinderGeometry(.32, .25, .5, 8), M(0xffffff)));
-  const cof = new THREE.Mesh(new THREE.CircleGeometry(.29, 8), M(0x6b3a1e)); cof.rotation.x = -Math.PI / 2; cof.position.y = .24; cup.add(cof);
-  const hd = new THREE.Mesh(new THREE.TorusGeometry(.14, .04, 4, 8), M(0xffffff)); hd.position.set(.35, 0, 0); cup.add(hd);
-  const saucer = new THREE.Mesh(new THREE.CylinderGeometry(.48, .42, .05, 10), M(0xffffff)); saucer.position.y = -.27; cup.add(saucer);
-  cup.userData.steam = [];
-  for (let i = 0; i < 3; i++) { const st = new THREE.Mesh(new THREE.IcosahedronGeometry(.07, 0), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true })); cup.add(st); cup.userData.steam.push(st); }
-  const msg = new THREE.Group(), mm = M(0x2f9a45);
-  const bub = new THREE.Mesh(jitter(new THREE.SphereGeometry(.45, 8, 5), .02, 3), mm); bub.scale.set(1.25, .85, .5); msg.add(bub);
-  const tail = new THREE.Mesh(new THREE.ConeGeometry(.12, .3, 4), mm); tail.position.set(-.38, -.36, 0); tail.rotation.z = -.6; msg.add(tail);
-  for (let i = 0; i < 3; i++) { const d = new THREE.Mesh(new THREE.IcosahedronGeometry(.07, 0), M(0xffffff)); d.position.set(-.22 + i * .22, 0, .24); msg.add(d); }
+  // P = parking sign
+  const pTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#1f5fbf'; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 14; g.strokeRect(16, 16, w - 32, h - 32); g.fillStyle = '#fff'; g.font = '800 190px Poppins'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('P', w / 2, h / 2 + 12); });
+  const cup = new THREE.Group(), blue = M(0x1f5fbf);
+  cup.add(new THREE.Mesh(new THREE.BoxGeometry(.72, .72, .1), [blue, blue, blue, blue, new THREE.MeshLambertMaterial({ map: pTex }), blue]));
+  cup.add(box(.06, .7, .06, M(0x9a9aa4), 0, -.7, -.04));
+  // closed umbrella + sun
+  const msg = new THREE.Group();
+  const sn = new THREE.Group(); sn.position.set(.28, .2, -.15);
+  sn.add(new THREE.Mesh(new THREE.IcosahedronGeometry(.26, 0), M(0xffc845, { emissive: 0x9a5a00 })));
+  for (let i = 0; i < 8; i++) { const ray = new THREE.Mesh(new THREE.ConeGeometry(.06, .2, 4), M(0xffa630, { emissive: 0x6a3000 })); const a2 = i / 8 * Math.PI * 2; ray.position.set(Math.cos(a2) * .42, Math.sin(a2) * .42, 0); ray.rotation.z = a2 - Math.PI / 2; sn.add(ray); }
+  msg.add(sn); msg.userData.sun = sn;
+  const cu = new THREE.Group(); cu.rotation.z = .35; cu.position.set(-.15, -.05, .1);
+  const fold = new THREE.Mesh(new THREE.ConeGeometry(.11, .75, 8), M(0x2f9a45)); fold.rotation.x = Math.PI; fold.position.y = .1; cu.add(fold);
+  cu.add(box(.03, .3, .03, M(0x8a8a90), 0, -.4, 0));
+  const hk = new THREE.Mesh(new THREE.TorusGeometry(.07, .03, 5, 8, Math.PI), M(0x7a4a26)); hk.position.set(-.07, -.55, 0); hk.rotation.z = Math.PI; cu.add(hk);
+  const fin2 = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, .14, 5), M(0x3a2a1a)); fin2.position.y = .55; cu.add(fin2);
+  msg.add(cu);
+  // full battery
   const sun = new THREE.Group();
-  sun.add(new THREE.Mesh(new THREE.IcosahedronGeometry(.36, 0), M(0xffc845, { emissive: 0x9a5a00 })));
-  for (let i = 0; i < 8; i++) { const ray = new THREE.Mesh(new THREE.ConeGeometry(.08, .26, 4), M(0xffa630, { emissive: 0x6a3000 })); const a = i / 8 * Math.PI * 2; ray.position.set(Math.cos(a) * .56, Math.sin(a) * .56, 0); ray.rotation.z = a - Math.PI / 2; sun.add(ray); }
-  [[cup, 78.0, -1.45], [msg, 79.3, 0], [sun, 80.4, 1.45]].forEach(([g, at, x]) => {
+  sun.add(box(.46, .82, .3, M(0x2b2b38)), box(.18, .08, .16, M(0x2b2b38), 0, .45, 0));
+  sun.userData.bars = [0, 1, 2, 3].map(i => { const b = box(.32, .14, .05, M(0x3ad26a, { emissive: 0x0a5a20 }), 0, -.27 + i * .18, .16); sun.add(b); return b; });
+  [[cup, 77.9, -1.45], [msg, 79.3, 0], [sun, 80.8, 1.45]].forEach(([g, at, x]) => {
     g.position.set(x * .72, 1.0, -1.05); sc.add(g);
     const gl = glow(0xfff0c0, 1.8); gl.position.set(x * .85, 1.0, -1.35); gl.material.opacity = 0; sc.add(gl);
     s.icons.push({ g, at, x, gl });
@@ -487,8 +546,8 @@ function buildS8() {
       ic.g.position.y = 1.0 + Math.sin(t * 2 + ic.x) * .08; ic.g.rotation.y = Math.sin(t * 1.4 + ic.x) * .4;
       ic.gl.material.opacity = clamp(a) * .7;
     }
-    s.icons[2].g.rotation.z = t * .6;
-    s.icons[0].g.userData.steam.forEach((st, i) => { const ph = (t * .6 + i / 3) % 1; st.position.set(Math.sin(ph * 6 + i) * .08, .35 + ph * .7, 0); st.material.opacity = .7 * (1 - ph); st.scale.setScalar(.6 + ph); });
+    s.icons[1].g.userData.sun.rotation.z = t * .6;
+    s.icons[2].g.userData.bars.forEach((b, i) => { b.visible = t > 80.9 + i * .22; });
     fx(s.t, ...rise(t, 75.3, 83.4));
     const dk = vis(t, 83.45, 99, .25);
     s.dark.style.opacity = dk * .92;
@@ -577,7 +636,8 @@ function buildS9() {
   s.tab.add(box(1.4, .12, 1.1, goldM, 0, 1.52, 0), box(1.4, .1, 1.1, goldM, 0, .05, 0));
   s.tab.add(box(.6, .04, .1, M(0x111111), 0, 1.59, 0));
   s.tab.position.set(1.3, 0, 3.2); s.tab.rotation.y = -.25; sc.add(s.tab);
-  s.kid = imgPlane(T.doa, 2.0); s.kid.position.set(-1.25, 0, 3.3); sc.add(s.kid);
+  s.ch = makeChar('main'); s.ch.root.position.set(.25, 0, 3.45); sc.add(s.ch.root);
+  s.kid = makeChar('kid'); s.kid.root.scale.setScalar(.7); s.kid.root.position.set(-1.25, 0, 3.4); s.kid.root.rotation.y = .3; sc.add(s.kid.root);
   // RM1 coin
   const face = canvasTex(256, 256, (g, w, h) => {
     const gr = g.createRadialGradient(110, 100, 10, 128, 128, 128); gr.addColorStop(0, '#fff0a8'); gr.addColorStop(1, '#d99a22');
@@ -607,11 +667,23 @@ function buildS9() {
     s.camera.position.set(lerp(2.2, -.4, k), lerp(3.6, 3.0, k), lerp(19.5, 17.0, k)); s.camera.lookAt(0, lerp(1.0, 1.1, k), .4);
     // coin falls into tabung
     const top = new THREE.Vector3(0, 1.62, 0); s.tab.localToWorld(top);
-    const c = p(t, 89.9, 90.75), ce = c * c;
-    s.coin.visible = t > 89.4 && t < 90.85;
-    const enter = vis(t, 89.4, 99, .35);
-    s.coin.position.set(top.x, lerp(top.y + 3.2, top.y, ce) + (t < 89.9 ? Math.sin(t * 3) * .08 : 0), top.z);
-    s.coin.rotation.set(Math.PI / 2 * (1 - ce) + .2, t * 3 * (1 - ce), 0); s.coin.scale.setScalar(Math.max(.001, enter));
+    // main character drops the RM1 coin into the tabung, then makes doa
+    const reach = eio(p(t, 89.2, 89.9)) * (1 - eio(p(t, 90.9, 91.4)));
+    const turn = eio(p(t, 88.9, 89.4)) * (1 - eio(p(t, 91.0, 91.6)));
+    s.ch.root.rotation.y = lerp(.15, 1.25, turn);
+    const base = blend(idle(t), DOA, eo(p(t, 91.3, 91.9)));
+    s.ch.setPose(base); s.ch.root.updateMatrixWorld(true);
+    const above = top.clone(); above.y += .32;
+    const loc = s.ch.spine.worldToLocal(above.clone());
+    s.ch.setPose(blend(base, { ...base, lHand: loc.toArray(), lPole: [1, -.4, -.6] }, reach));
+    s.ch.root.updateMatrixWorld(true);
+    const hand = new THREE.Vector3(); s.ch.arms.l.hand.getWorldPosition(hand);
+    const c = p(t, 90.4, 90.75), ce = c * c;
+    s.coin.visible = t > 89.0 && t < 90.8;
+    const enter = vis(t, 89.0, 99, .3);
+    const from = t < 90.4 ? hand.clone().add(new THREE.Vector3(0, .12, 0)) : above.clone().add(new THREE.Vector3(0, -.2, 0));
+    s.coin.position.copy(t < 90.4 ? from : from.lerp(top, ce));
+    s.coin.rotation.set(Math.PI / 2, t * 2, 0); s.coin.scale.setScalar(Math.max(.001, enter));
     s.coinGlow.position.copy(s.coin.position); s.coinGlow.material.opacity = s.coin.visible ? enter * .8 : 0;
     // light flows from tabung to the mosque dome
     const fl = vis(t, 90.7, 99, .4);
@@ -624,7 +696,7 @@ function buildS9() {
     const lit = eo(p(t, 91.2, 92.4));
     s.domeGlow.material.opacity = lit * .9; s.domeGlow.scale.setScalar(4 + lit * 2 + Math.sin(t * 3) * .2);
     for (const w of s.mosque.userData.wins) w.material.emissive.setRGB(.9 * lit, .65 * lit, .2 * lit);
-    s.kid.position.y = Math.abs(Math.sin(t * 2)) * .02;
+    s.kid.setPose(blend(idle(t, 1), DOA, eo(p(t, 89.0, 89.6))));
     const cta = vis(t, 93.15, 999, .45);
     fx(s.t, rise(t, 88.8, 93.2)[0], rise(t, 88.8)[1]);
     fx(s.sub, 0);
@@ -682,8 +754,7 @@ function renderAt(t) {
 async function init() {
   await Promise.all([
     loadTex('bgRiver', 'bg_sunset_river.png'), loadTex('bg916', 'bg_sunset_916.png'),
-    loadTex('pensive', 'char_pensive.png'), loadTex('read', 'char_read.png'), loadTex('ustaz', 'char_ustaz.png'),
-    loadTex('walk', 'char_walk.png'), loadTex('doa', 'char_doa.png'), loadImg('logo', 'logo.png'),
+    loadImg('logo', 'logo.png'),
     ...['800 50px Poppins', '600 50px Poppins', '500 50px Poppins', '700 50px Amiri', '400 50px Amiri', '700 50px Caveat'].map(f => document.fonts.load(f, 'Aaعسر')),
   ]);
   await document.fonts.ready;

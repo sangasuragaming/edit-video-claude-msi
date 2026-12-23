@@ -1,6 +1,7 @@
 // Usage:
 //   node render.mjs stills 1.2 7.5 ...        -> out/stills/t_<t>.jpg
 //   node render.mjs video [workers]            -> out/part_*.mp4
+//   RANGE=51,64 node render.mjs video [workers] -> only those seconds, as out/part_*.mp4
 //   EP=ep2 node render.mjs ...                 -> renders ep2/src/index.html into ep2/out
 import { chromium } from 'playwright';
 import http from 'node:http';
@@ -53,11 +54,12 @@ if (mode === 'stills') {
   const workers = Number(rest[0] || 4);
   const browser0 = await launch(); const p0 = await openPage(browser0, port);
   const dur = await p0.evaluate(() => window.DURATION); await browser0.close();
-  const N = Math.round(dur * FPS);
+  const [r0, r1] = (process.env.RANGE || `0,${dur}`).split(',').map(x => Math.round(Number(x) * FPS));
+  const N = r1 - r0;
   const per = Math.ceil(N / workers);
   const t0 = Date.now();
   await Promise.all([...Array(workers)].map(async (_, w) => {
-    const a = w * per, b = Math.min(N, a + per);
+    const a = r0 + w * per, b = Math.min(r1, a + per);
     const out = path.join(OUT, `part_${w}.mp4`);
     const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-',
       '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', '-r', String(FPS), out], { stdio: ['pipe', 'inherit', 'inherit'] });

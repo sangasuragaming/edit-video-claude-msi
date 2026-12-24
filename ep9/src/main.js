@@ -19,7 +19,7 @@ export const CUE = { B,
   bolt: at(2, 'kunci') + .1, lock: at(2, 'pagar') - .05, gate: at(2, 'anak') + .15, ajar: at(2, 'Tetapi') - .35,
   dark: st(4) - .35, lamp: st(5) - .1, page: at(5, 'Ali') + .05, mat1: st(6) + .15, mat2: at(6, 'suruh') - .1, phoneIn: at(6, 'larang') - .55, phone: at(6, 'maksiat') + .1,
   stop: at(7, 'jangan') - .05, go: at(8, 'sekarang'), tap: B[9] + .45, milk0: B[10], thin: at(10, 'diperah'), drops: [en(10) - .35, en(10) + .55], light: at(11, 'cahaya') - .15, front: at(11, 'hadapan') - .1, right: at(11, 'kanan') - .1, full: B[12],
-  sw: [at(13, 'Ajar'), at(13, 'didik'), at(13, 'bertaubat')], flip: B[14] + .75, touch2: at(14, 'siapa') + .15, drop: at(15, 'ilmu') - .2, open: at(15, 'ilmu') + .75, qr: at(15, 'untuk') + .1 };
+  sw: [at(13, 'Ajar'), at(13, 'didik'), at(13, 'bertaubat')], flip: B[14] + .75, touch2: at(14, 'siapa') + .75, drop: at(15, 'ilmu') - .2, open: at(15, 'ilmu') + .75, qr: at(15, 'untuk') + .1 };
 window.CUE = CUE;
 const A = '../../assets/img/';
 const canvas = document.getElementById('gl');
@@ -50,7 +50,7 @@ function buildKid() {
     s.shaft.material.opacity = dawn ? .22 * k : 0; s.shaft.visible = dawn; s.motes.forEach((g, i) => { g.visible = dawn; const u = (i * .37 + t * .05) % 1; g.position.set(-1.8 + (i * .61 % 1) * 3.4, .8 + u * 3, -1 + (i * .29 % 1) * 3); g.material.opacity = .8 * k * Math.sin(u * Math.PI); });
     s.warm.intensity = dawn ? 0 : 12 * p(t, CUE.kid, CUE.touch); s.clk.gl.material.opacity = dawn ? .35 : .55 + .08 * Math.sin(t * 5);
     s.sm.g.visible = !dawn; s.sm.l.forEach((m, i) => { const u = m.userData, a = (u.a + t * .06) % 1; m.position.set(-4 + u.b * 8, 3.0 + u.c * 2 + Math.sin(t * .6 + i) * .2, -2.2 + a * 3); m.scale.setScalar(2.4 + u.c * 1.6); m.material.opacity = .13 * Math.sin(a * Math.PI) * (1 - .7 * p(t, CUE.touch, CUE.touch + 2.5)); });
-    const T = dawn ? CUE.touch2 : CUE.touch, e = eio(p(t, T - (dawn ? .95 : .6), T)), sq = Math.sin(Math.PI * p(t, T + .05, T + .5)) * .5 + (dawn ? .35 * Math.sin(Math.PI * p(t, T + 1.1, T + 1.6)) : 0); s.h.pose(mix(HD.OPEN, SOFT, e * .8 + sq * .2)); s.bed.body.position.set(-.03 * sq, .035 * Math.sin(t * 1.7) - .02 * sq, 0); s.h.root.visible = e > 0;
+    const T = dawn ? CUE.touch2 : CUE.touch, e = eio(p(t, T - (dawn ? .75 : .6), T)), sq = Math.sin(Math.PI * p(t, T + .05, T + .5)) * .5 + (dawn ? .35 * Math.sin(Math.PI * p(t, T + 1.1, T + 1.6)) : 0); s.h.pose(mix(HD.OPEN, SOFT, e * .8 + sq * .2)); s.bed.body.position.set(-.03 * sq, .035 * Math.sin(t * 1.7) - .02 * sq, 0); s.h.root.visible = e > 0;
     place(s.h, .56, [-.93, lerp(-.1, -.16, e), -.34], [-.12, -1, .06], s.h.wrist, V(0, .78, .21), V(.1, 1.08, .06).add(V(2.6 * (1 - e), 1.7 * (1 - e), 1.9 * (1 - e))).add(V(-.02 * sq, .04 * Math.sin(t * 1.7) - .02 * sq, 0)));
     const z = dawn ? eio(p(t, CUE.flip - .1, CUE.flip + 1.0)) : 1, a = [2.65, 1.55, 1.7, 2.8, .82, -1.9, 38], q0 = dawn ? CUE.touch2 : CUE.kid, b = [1.25, 6.3, 5.7, .22, .35, -.1, lerp(42, 39, eio(p(t, q0, q0 + 5)))]; view(cam, a.map((v, i) => lerp(v, b[i], z)));
     if (dawn) s.clk.set(t < CUE.flip ? 1 : 2);

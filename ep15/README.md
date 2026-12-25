@@ -1,6 +1,6 @@
 # MSI — Tadabbur EP15: Surah Al-Baqarah 186
 
-Low-poly 3D vertical explainer (1080×1920, 30 fps, 1:15), same look and pipeline as EP5–EP14. One room, one prayer mat, from the dark of night to Subuh. The person is seen only from behind; no face is modelled.
+Low-poly 3D vertical explainer (1080×1920, 30 fps, 1:14), same look and pipeline as EP5–EP14. One room, one prayer mat, from the dark of night to Subuh. The person is seen only from behind; no face is modelled.
 
 - Final video: `ep15/out/MSI_EP15_Tadabbur_Surah_Al-Baqarah_186.mp4`
 - Scenes: `ep15/src/main.js`; room, lamp, mat, path to the mosque, whisper line, ayah cards: `ep15/src/benda.js`
@@ -17,7 +17,7 @@ Low-poly 3D vertical explainer (1080×1920, 30 fps, 1:15), same look and pipelin
 | 7 Tiada "katakanlah" | 0:40–0:47 | Kad 2:186, ruang kosong; "Aku dekat" tanpa bunyi kesan |
 | 8 Dua hala | 0:47–0:51 | Skrin terbahagi: berdoa / menyahut |
 | 9 Soalan hari ini | 0:51–0:58 | Subuh di tingkap, bangun, buka pintu |
-| 10 CTA | 0:58–1:15 | Jalan ke Masjid Saujana Impian, RM1, QR + akaun 9 saat |
+| 10 CTA | 0:58–1:14 | Jalan ke Masjid Saujana Impian, RM1, QR + akaun 8 saat |
 
 Before publishing: the "Perlu disahkan" list in the storyboard is still open. QR code and account number are the ones used since EP1.
 

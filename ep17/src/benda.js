@@ -1,0 +1,126 @@
+// Props of EP17: the oil lamp whose glass carries the whole story, the room, the stone niche, olive branches, the path of five lights.
+// Low-poly, pure functions of their inputs.
+import { THREE, M, jitter, rng, glow, canvasTex, box, palm, tree, clamp, lerp } from '../../src/lib.js';
+import { V, basic, msiMosque } from '../../ep8/src/kit.js';
+import { mesh, cyl } from '../../ep9/src/props.js';
+export const gl = (col, size, x, y, z, op = 1, ro = 0) => { const g = glow(col, size); g.material.fog = false; g.position.set(x, y, z); g.material.opacity = op; g.renderOrder = ro; return g; };
+const lathe = (pts, n = 14) => new THREE.LatheGeometry(pts.map(q => new THREE.Vector2(...q)), n);
+
+// ---------- the lamp. Origin on the table; wick at y 1.12, glass from .98 to 2.3
+const KACA = [[.27, .98], [.3, 1.06], [.385, 1.24], [.41, 1.42], [.37, 1.62], [.29, 1.82], [.235, 2.02], [.225, 2.2], [.24, 2.3]];
+export const jejari = y => { for (let i = 1; i < KACA.length; i++) if (y <= KACA[i][1]) return lerp(KACA[i - 1][0], KACA[i][0], clamp((y - KACA[i - 1][1]) / (KACA[i][1] - KACA[i - 1][1]))); return .24; };
+const TANGKI = [[.2, .14], [.42, .2], [.54, .34], [.55, .5], [.46, .66], [.26, .76]];
+const rT = y => { for (let i = 1; i < TANGKI.length; i++) if (y <= TANGKI[i][1]) return lerp(TANGKI[i - 1][0], TANGKI[i][0], clamp((y - TANGKI[i - 1][1]) / (TANGKI[i][1] - TANGKI[i - 1][1]))); return .26; };
+export const CORONG = V(.585, .94, .06); // mouth of the filler funnel
+const VS = 'varying vec3 P, N, E; void main(){ P = position; vec4 m = modelViewMatrix * vec4(position, 1.); N = normalMatrix * normal; E = -m.xyz; gl_Position = projectionMatrix * m; }';
+// clear glass that can carry soot: a base coat, three extra coats (babak 8), one finger mark and a cloth that takes everything off
+function kacaMat(side, sooty) {
+  const u = { dasar: { value: 0 }, lapis: { value: V(0, 0, 0) }, jari: { value: new THREE.Vector4(.1, 1.8, 1.8, 0) }, lap: { value: V(0, 0, 0) }, belakang: { value: 0 }, nyala: { value: 0 }, amb: { value: .5 }, op: { value: 1 } };
+  return new THREE.ShaderMaterial({ uniforms: u, side, transparent: true, depthWrite: false, vertexShader: VS, fragmentShader: `
+    uniform float dasar, belakang, nyala, amb, op; uniform vec3 lapis, lap; uniform vec4 jari; varying vec3 P, N, E;
+    float h(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+    float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(mix(h(i), h(i+vec3(1,0,0)), f.x), mix(h(i+vec3(0,1,0)), h(i+vec3(1,1,0)), f.x), f.y), mix(mix(h(i+vec3(0,0,1)), h(i+vec3(1,0,1)), f.x), mix(h(i+vec3(0,1,1)), h(i+vec3(1,1,1)), f.x), f.y), f.z); }
+    float fb(vec3 p){ return n3(p)*.55 + n3(p*2.3+7.)*.3 + n3(p*5.1+3.)*.15; }
+    void main(){ vec3 n = normalize(N), e = normalize(E); float f = pow(1. - abs(dot(n, e)), 2.2);
+      float hx = P.x / max(.01, length(P.xz)), fr = step(0., P.z), d = 0.;
+      ${sooty ? `float y = clamp((P.y - 1.) / 1.3, 0., 1.), b = fb(P * vec3(5., 3.4, 5.));
+      d = dasar * clamp(.60 + (b - .42) * 1.3 + .30 * smoothstep(.45, .9, y) + .16 * smoothstep(.2, .0, y), 0., .97);
+      float ed = (n3(P * 16.) - .5) * .07;
+      float jy = smoothstep(jari.z - .06, jari.z, P.y + ed) * smoothstep(jari.y + .08, jari.y, P.y + ed); float jx = 1. - smoothstep(.17, .25, abs(hx - jari.x) + ed); d *= 1. - jy * jx * fr * jari.w; float c = 0.;
+      for (int i = 0; i < 3; i++) { float k = i == 0 ? lapis.x : i == 1 ? lapis.y : lapis.z; float q = fb(P * vec3(3.4, 2.6, 3.4) + float(i) * 9.3); d = 1. - (1. - d) * (1. - .62 * smoothstep(1.0 - k * .95, 1.12 - k * .62, q + .33) * step(.001, k)); }
+      for (int i = 0; i < 3; i++) { float k = i == 0 ? lap.x : i == 1 ? lap.y : lap.z, cx = i == 0 ? -.62 : i == 1 ? 0. : .62; float down = i == 1 ? smoothstep(1. - k * 1.15 - .05, 1. - k * 1.15 + .02, y + ed) : smoothstep(k * 1.15 + .05 - .02 + .0, k * 1.15 - .05, y + ed); if (k > .001) c = max(c, down * (1. - smoothstep(.36, .46, abs(hx - cx) + ed)) * fr); }
+      c = max(c, belakang * (1. - fr * .0)); d *= 1. - c;` : ''}
+      float hl = smoothstep(.10, .0, abs(n.x + .58)) * .5 + smoothstep(.05, .0, abs(n.x - .66)) * .28;
+      vec3 g = mix(vec3(.62, .76, 1.) * amb, vec3(1., .86, .58), nyala * .75); float a = .03 + .5 * f + hl * (.35 + .5 * amb);
+      float w = exp(-8. * dot(P.xy - vec2(0., 1.38), P.xy - vec2(0., 1.38))) * nyala; vec3 s = vec3(.055, .042, .040) * (.6 + amb * .7) + vec3(.34, .13, .02) * w * (1. - d * .55);
+      float A = 1. - (1. - a * (1. - d)) * (1. - d * .97); gl_FragColor = vec4(mix(g, s, clamp(d * 1.25, 0., 1.)), A * op); }` });
+}
+const apiMat = () => new THREE.ShaderMaterial({ vertexShader: VS, uniforms: { k: { value: 1 } }, fragmentShader: `varying vec3 P, N, E; uniform float k; void main(){ float f = abs(dot(normalize(N), normalize(E))), y = clamp(P.y, 0., 1.); vec3 c = mix(vec3(1., .46, .08), vec3(1., .78, .28), smoothstep(.25, .7, f)); c = mix(c, vec3(1., .97, .80), smoothstep(.62, .98, f) * smoothstep(.95, .30, y)); c = mix(vec3(.35, .5, 1.), c, smoothstep(-.02, .16, y)); gl_FragColor = vec4(c, 1.); }` });
+export function pelita() {
+  const g = new THREE.Group(), br = M(0xd9a441, { emissive: 0x2e1a02 }), br2 = M(0xb98030, { emissive: 0x201000 });
+  g.add(mesh(lathe([[0, 0], [.46, 0], [.48, .05], [.4, .1], [.24, .13], [.2, .18], [0, .18]], 12), br));
+  const oil = new THREE.MeshLambertMaterial({ color: 0xf0b02c, emissive: 0xa05c04, flatShading: true, side: THREE.DoubleSide }), PL = new THREE.Plane(V(0, -1, 0), 0); oil.clippingPlanes = [PL]; const ob = mesh(lathe(TANGKI.map(([r, y]) => [r - .06, y + (y < .2 ? .02 : 0)]), 16), oil), ot = mesh(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), basic(0xffd45e, { transparent: true, opacity: .92 })); ot.renderOrder = 1; g.add(ob, ot);
+  const tk = kacaMat(THREE.FrontSide, false), T = mesh(lathe(TANGKI, 18), tk); T.renderOrder = 2; g.add(T);
+  g.add(cyl(.27, .29, .1, br, 0, .8, 0, 12), cyl(.31, .24, .12, br2, 0, .9, 0, 12), cyl(.33, .33, .04, br, 0, .975, 0, 12)); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, q = box(.05, .1, .02, br, Math.sin(a) * .31, 1.03, Math.cos(a) * .31); q.rotation.y = a; g.add(q); }
+  const kn = cyl(.075, .075, .05, br, -.42, .87, .05, 8); kn.rotation.z = Math.PI / 2; g.add(kn, box(.16, .03, .03, br2, -.33, .87, .05));
+  const nk = cyl(.055, .07, .26, br2, .485, .73, .06, 8); nk.rotation.z = -.55; g.add(nk, mesh(lathe([[.05, 0], [.06, .03], [.13, .12], [.12, .12], [.05, .04]], 10), br, .57, .83, .06)); // filler neck with a small funnel
+  g.add(box(.13, .14, .03, M(0xf3e6c8), 0, 1.06, 0)); // wick
+  const fl = mesh(lathe([[0, 0], [.10, .06], [.155, .2], [.15, .36], [.10, .58], [.05, .8], [0, 1]], 9), apiMat(), 0, 1.09, 0); g.add(fl);
+  const g1 = gl(0xffb050, 1.5, 0, 1.4, -.02, 1, 1), g2 = gl(0xff9a3c, 5, 0, 1.45, .3, 1, 6), g3 = gl(0xffe2a0, 2.2, 0, 1.42, .35, 1, 6); g.add(g1, g2, g3);
+  const kb = kacaMat(THREE.BackSide, true), kf = kacaMat(THREE.FrontSide, true), geo = lathe(KACA, 22), K = new THREE.Group(); K.add(mesh(geo, kb), mesh(geo, kf)); K.children[0].renderOrder = 0; K.children[1].renderOrder = 4; const rim = mesh(new THREE.TorusGeometry(.24, .012, 5, 22).rotateX(Math.PI / 2), basic(0xbfd0ea, { transparent: true, opacity: .6 }), 0, 2.3, 0); rim.renderOrder = 5; K.add(rim); g.add(K);
+  const pt = new THREE.PointLight(0xffb45c, 0, 26, 1.25); pt.position.set(0, 1.5, .02); g.add(pt); g.traverse(q => { if (q.isMesh) q.userData.noCast = !(q.material === br || q.material === br2) || q.position.y > .7; });
+  const _p = V(0, 0, 0);
+  return { g, K, pt, fl, kf, redup(k) { for (const q of [g1, g2, g3]) q.material.opacity *= k; },
+    // api: flame 0..1.3; minyak: oil 0..1; jernih: how much light leaves the glass 0..1 (soot is set separately)
+    set(t, { api = 1, minyak = 1, jernih = 1, amb = .5, dasar = 0, lapis = [0, 0, 0], jari = null, lap = [0, 0, 0], belakang = 0, kaca = 1, li = 26 }) {
+      const f = 1 + .05 * Math.sin(t * 13) + .035 * Math.sin(t * 23 + 1), s = api * f; fl.visible = api > .01; fl.scale.set(lerp(.7, 1, api) * (2 - f) * .95, .66 * s, lerp(.7, 1, api) * (2 - f) * .95); fl.rotation.set(.03 * Math.sin(t * 5), t * .4, .035 * Math.sin(t * 3.7));
+      g1.material.opacity = .8 * Math.min(1, api); g1.scale.setScalar(1.35 * f); g2.material.opacity = .40 * api * jernih; g2.scale.setScalar(lerp(1.8, 6.4, jernih) * f); g3.material.opacity = .30 * api * jernih * jernih; pt.intensity = li * s * jernih; pt.color.setHSL(lerp(.065, .098, jernih), 1, lerp(.55, .70, jernih));
+      for (const m of [kb, kf]) { const u = m.uniforms; u.dasar.value = dasar; u.lapis.value.set(...lapis); if (jari) u.jari.value.set(...jari); else u.jari.value.w = 0; u.lap.value.set(...lap); u.belakang.value = belakang; u.nyala.value = Math.min(1, api); u.amb.value = amb; u.op.value = kaca; } K.visible = kaca > .01; rim.material.opacity = .35 * amb * kaca + .3 * jernih * api * kaca;
+      tk.uniforms.amb.value = amb; tk.uniforms.nyala.value = .4 * Math.min(1, api) * jernih; const y = lerp(.2, .655, minyak); ot.position.y = y; ot.scale.setScalar(rT(y) - .06); g.updateMatrixWorld(true); _p.set(0, y, 0); g.localToWorld(_p); PL.constant = _p.y; const em = lerp(.62, 1, clamp(amb * .8 + api * jernih * .6)); oil.emissiveIntensity = em; ot.material.color.setHex(0xffd45e).multiplyScalar(em); } };
+}
+// match: tip at the origin, stick going up
+export function mancis() { const g = new THREE.Group(); g.add(box(.045, 1.5, .045, M(0xe9cf9c, { emissive: 0x3a2c14 }), 0, .78, 0), mesh(new THREE.IcosahedronGeometry(.045, 1), M(0x6a2018), 0, .03, 0)); const f = mesh(lathe([[0, 0], [.10, .06], [.155, .2], [.15, .36], [.10, .58], [.05, .8], [0, 1]], 8), apiMat(), 0, 0, 0), h = gl(0xffa040, 1.6, 0, .1, .05, .8, 6), pt = new THREE.PointLight(0xffa850, 0, 9, 1.4); g.add(f, h, pt); return { g, set(t, k, q) { f.visible = k > .01; f.scale.set(.5 * k, .32 * k * (1 + .08 * Math.sin(t * 19)), .5 * k); f.quaternion.copy(q.clone().invert()); h.material.opacity = .75 * k; pt.intensity = 5 * k; } }; }
+// oil bottle: lip at the origin, body below; tilt with rotation.z
+export function botol() {
+  const g = new THREE.Group(), m = kacaMat(THREE.FrontSide, false), pr = [[0, -1.42], [.24, -1.42], [.27, -1.36], [.27, -.72], [.2, -.5], [.085, -.34], [.075, -.06], [.1, -.03], [.1, 0], [.06, 0]], gs = mesh(lathe(pr, 14), m); gs.renderOrder = 3; m.uniforms.amb.value = .8;
+  const ol = mesh(lathe([[0, -1.39], [.235, -1.38], [.24, -.72], [.17, -.5], [.055, -.34], [.05, -.01], [0, -.01]], 12), new THREE.MeshLambertMaterial({ color: 0xf0b02c, emissive: 0xa05c04, flatShading: true })); g.add(ol, gs); const lb = mesh(new THREE.CylinderGeometry(.276, .276, .34, 14, 1, true), M(0xf4ead0, { emissive: 0x3a3428 }), 0, -1.02, 0); g.add(lb); g.traverse(q => { q.userData.noCast = true; }); return { g, set(amb) { m.uniforms.amb.value = amb; ol.material.emissiveIntensity = lerp(.35, 1, amb); lb.material.emissiveIntensity = amb; } };
+}
+export function aliran() { const mt = basic(0xffc23c, { transparent: true, opacity: .95 }), m = mesh(new THREE.CylinderGeometry(.034, .02, 1, 8).translate(0, -.5, 0), mt); m.renderOrder = 3; m.userData.noCast = true; return { m, set(a, b, k, col = 1) { m.visible = k > .01; m.position.copy(a); m.scale.set(1, Math.max(.01, (a.y - b.y) * k), 1); mt.color.setHex(0xffc23c).multiplyScalar(col); } }; }
+// white cloth, bunched in the fist and hanging a little
+export function kain() { const g = new THREE.Group(), w = M(0xffffff, { emissive: 0x8c8a90, side: THREE.DoubleSide }); const q = mesh(jitter(new THREE.IcosahedronGeometry(.36, 2), .10, 5), w); q.scale.set(1.25, .95, .4); g.add(q); const pg = new THREE.PlaneGeometry(.82, .62, 8, 6), P = pg.attributes.position, r = rng(4); for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i); P.setZ(i, .07 * Math.sin(x * 13 + y * 3) + .03 * r()); P.setX(i, x * (1 - .22 * (y + .31))); } pg.computeVertexNormals(); const h = mesh(pg, w, 0, -.42, .03); h.userData.h = 1; g.add(h); return { g, h }; }
+// soft puffs of soot that fly to the glass
+export function jelaga(n, seed) { const r = rng(seed), g = new THREE.Group(), S = [...Array(n)].map((_, i) => { const m = glow(0x0b0706, 1, false); m.material.fog = false; m.renderOrder = 7; const a = (r() < .5 ? -1 : 1) * (.5 + r() * .9) + Math.PI / 2; m.userData = { a, d: 1.6 + r() * 1.2, y: 1.1 + r() * 1.1, w: r() * .35, s: .4 + r() * .5, x: (r() - .5) * .5 }; g.add(m); return m; }); return { g, set(k) { S.forEach(m => { const q = m.userData, u = clamp((k * 1.35 - q.w)), e = u * u * (3 - 2 * u); m.visible = u > .01 && u < 1; m.position.set(lerp(Math.cos(q.a) * q.d * 1.1, q.x, e), lerp(q.y + Math.sin(q.a) * .9, q.y * .9 + .1, e) + Math.sin(u * 5 + q.a) * .08, lerp(.9, .42, e)); m.scale.setScalar(q.s * lerp(1.3, .5, e)); m.material.opacity = .85 * Math.sin(Math.PI * Math.min(1, u * 1.02)) ** .6; }); } }; }
+
+// ---------- the room, y = 0 is the table top; window at TGK, night and the mosque behind it
+export const TGK = { x: .98, y: 2.45, w: 1.55, h: 1.9, z: -3.2 }, MZ = -40;
+export function bilik() {
+  const g = new THREE.Group(), wall = M(0x6f7fb8), low = M(0x4f6a94), rail = M(0xe8d6b0), F = -2.6, top = 5.6, z = TGK.z, { x, y, w, h } = TGK, L = x - w / 2, R = x + w / 2, bt = y - h / 2, tp = y + h / 2;
+  const pn = (x0, x1, y0, y1, m) => g.add(box(x1 - x0, y1 - y0, .16, m, (x0 + x1) / 2, (y0 + y1) / 2, z - .08)); pn(-4, L, .45, top, wall); pn(R, 4, .45, top, wall); pn(L, R, tp, top, wall); pn(L, R, .45, bt, wall); pn(-4, 4, F, .45, low);
+  for (let i = 0; i < 14; i++) g.add(box(.03, 3, .02, M(0x466088), -3.9 + i * .6, -1.05, z + .01)); g.add(box(8, .12, .1, rail, 0, .45, z + .05)); for (const s of [-1, 1]) g.add(box(.16, 8.4, 14, M(0x6577ae), s * 3.6, 1.5, 3.6)); g.add(box(8, .16, 14, M(0x59658f), 0, top, 3.6)); for (let i = 0; i < 5; i++) g.add(box(8, .16, .2, M(0x7a5236), 0, top - .12, -2.4 + i * 2)); for (let i = 0; i < 18; i++) g.add(box(.42, .08, 14, M([0x9a6540, 0x8f5c39, 0xa56e47][i % 3]), -3.6 + i * .43, F, 3.6));
+  // window frame, sill, open shutters
+  g.add(box(.13, h + .26, .3, rail, L - .065, y, z), box(.13, h + .26, .3, rail, R + .065, y, z), box(w + .26, .13, .3, rail, x, tp + .065, z), box(w + .5, .12, .5, rail, x, bt - .06, z + .1)); const sh = M(0x4f8f86); for (const s of [-1, 1]) { const q = new THREE.Group(); q.position.set(s < 0 ? L - .05 : R + .05, y, z - .12); q.rotation.y = s * .95; for (let i = 0; i < 9; i++) q.add(box(.62, .15, .04, sh, s * .34, -h / 2 + .13 + i * .205, 0)); q.add(box(.05, h, .06, sh, s * .04, 0, 0), box(.05, h, .06, sh, s * .66, 0, 0)); g.add(q); }
+  const kn = M(0xb86a5a); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) g.add(mesh(jitter(new THREE.BoxGeometry(.17, h + .5, .09, 1, 5, 1), .03, 20 + i + s), kn, x + s * (w / 2 + .32 - i * .13), y - .05, z + .28 - (i % 2) * .05)); g.add(box(w + 1.3, .06, .06, M(0xe3ad3e), x, tp + .24, z + .32));
+  // shelf with books, clock-less wall otherwise
+  const wd = M(0x8a5a32); g.add(box(1.75, .1, .5, wd, -1.35, 1.75, z + .26)); for (const q of [-2.0, -.7]) g.add(box(.08, .32, .4, wd, q, 1.55, z + .22)); const r = rng(5); let bx = -2.1; [0x2f7a4a, 0xb4553c, 0x3b4f9a, 0xe0b060, 0x6a4a7a, 0x2f7a4a, 0xb98a52].forEach((c, i) => { const a = .13 + r() * .06, b = .55 + r() * .22; g.add(box(a, b, .36, M(c), bx + a / 2, 1.8 + b / 2, z + .26)); bx += a + .012; }); g.add(cyl(.16, .12, .26, M(0xe8d6b0), -.78, 1.93, z + .26, 8)); const pk = tree(41, .55, 0x4f9a58); pk.position.set(-.78, 1.9, z + .26); g.add(pk);
+  // table
+  const tb = [0xa8683a, 0x9a5f36, 0xb0723f].map(c => M(c)); for (let i = 0; i < 6; i++) g.add(box(5.4, .12, .43, tb[i % 3], 0, -.06, -1.2 + i * .44)); g.add(box(5.2, .3, .08, M(0x7a4a2c), 0, -.26, 1.2)); for (const a of [-2.5, 2.5]) for (const b of [-1.2, 1.1]) g.add(box(.18, 2.5, .18, M(0x7a4a2c), a, -1.35, b));
+  // closed mushaf on a rehal, matchbox, cup
+  const rh = new THREE.Group(), wd2 = M(0x8a5230); for (const s of [-1, 1]) { const q = box(.06, .9, .66, wd2, s * .16, .3, 0); q.rotation.z = -s * .62; rh.add(q); } const mu = new THREE.Group(); mu.add(box(.62, .15, .5, M(0x1f7a4a), 0, 0, 0), box(.59, .10, .47, M(0xfff3d6), .02, 0, .02), box(.26, .155, .2, M(0xe3ad3e, { emissive: 0x3a2400 }), 0, .002, 0)); mu.position.y = .66; rh.add(mu); rh.position.set(-1.15, 0, -.62); rh.rotation.y = .32; g.add(rh);
+  const mb = new THREE.Group(); mb.add(box(.42, .13, .28, M(0xd8473a), 0, .065, 0), box(.43, .1, .24, M(0xf4e4c0), 0, .065, 0), box(.3, .135, .2, M(0xffd45e), 0, .066, 0)); mb.position.set(.98, 0, .5); mb.rotation.y = -.4; g.add(mb);
+  // the electric lamp on its cord
+  const lp = new THREE.Group(), sm = new THREE.MeshLambertMaterial({ color: 0xf2ead2, emissive: 0xffd890, flatShading: true, side: THREE.DoubleSide }), bm = basic(0xffffff), hg = gl(0xffe2a8, 2.8, 0, -.1, .1, .8, 6), pt = new THREE.PointLight(0xffe6b8, 0, 26, 1.1); lp.add(cyl(.012, .012, 2.4, M(0x22242e), 0, 1.5, 0, 5), mesh(new THREE.CylinderGeometry(.12, .5, .36, 12, 1, true), sm, 0, .15, 0), mesh(new THREE.IcosahedronGeometry(.14, 2), bm, 0, -.02, 0), hg, pt); lp.position.set(-1.0, 3.35, -.9); pt.position.y = -.15; lp.traverse(q => { q.userData.noCast = true; }); g.add(lp);
+  return { g, lampu(k) { sm.emissiveIntensity = .75 * k; bm.color.setHex(0x4a5068).lerp(new THREE.Color(0xfffbe8), k); hg.material.opacity = .6 * k; pt.intensity = 9 * k; }, lp };
+}
+export function malam() { // outside: village, path and the mosque
+  const g = new THREE.Group(), G = -3.2, m = msiMosque(), wm = [], r = rng(9); g.add(mesh(new THREE.PlaneGeometry(260, 200).rotateX(-Math.PI / 2), M(0x2f5e50, { emissive: 0x0a1a1c }), 0, G, -104)); m.scale.setScalar(2.5); m.position.set(TGK.x, G, MZ); const base = []; m.traverse(q => { if (q.isMesh) { q.material = q.material.clone(); base.push([q.material, q.material.color.clone()]); } }); g.add(m);
+  const hl = [gl(0xffc060, 26, TGK.x, G + 6, MZ - 4, .5), gl(0xffdc90, 6, TGK.x, G + 2.2, MZ + 7, .7)]; g.add(...hl); for (let i = 0; i < 34; i++) g.add(box(2.6, .08, .86, M(i % 2 ? 0xa8a4b4 : 0x9894a8, { emissive: 0x1c1c2c }), TGK.x, G + .02, -5 - i * .86));
+  for (let i = 0; i < 40; i++) { const s = i % 2 ? 1 : -1, q = i % 3 ? tree(400 + i, 1.7 + r(), [0x3a7a55, 0x34705a][i % 2]) : palm(400 + i, 2.0); q.position.set(TGK.x + s * (3.4 + r() * 9 + (i > 25 ? 8 : 0)), G, -8 - i * 1.0); g.add(q); }
+  const st = new THREE.Group(), sm = basic(0xffffff, { fog: false }); for (let i = 0; i < 240; i++) { const q = mesh(new THREE.OctahedronGeometry(.09 + r() * .14, 0), sm, (r() - .5) * 110, 2 + r() * 52, -80); st.add(q); } g.add(st, mesh(new THREE.IcosahedronGeometry(2.0, 2), basic(0xfff3d0, { fog: false }), -10.5, 13, -78), gl(0xcfd8ff, 16, -10.5, 13, -77, .5));
+  g.traverse(q => { q.userData.noCast = true; }); return { g, m, set(k) { base.forEach(([q, c]) => { q.emissive.copy(c).multiplyScalar(lerp(.03, .42, k)); }); m.userData.wins.forEach(q => q.material.emissive.setRGB(k, .72 * k, .26 * k)); hl[0].material.opacity = .5 * k; hl[1].material.opacity = .75 * k; } };
+}
+// ---------- the niche in a stone wall. Opening: 1.7 wide, arch top at y 3.0, floor at y 0
+export function ceruk() {
+  const g = new THREE.Group(), r = rng(21), W = .92, S = 1.95, cs = [0x8f8478, 0x857a70, 0x9a8f80, 0x7c7268].map(c => M(c)), inA = (x, y) => y > -.02 && (y < S ? Math.abs(x) < W : Math.hypot(x, y - S) < W);
+  for (let j = 0; j < 20; j++) { let x = -3.6 - r() * .5; const y0 = -2.6 + j * .46; while (x < 3.6) { const w = .55 + r() * .5, h = .43; const n = 6; let cut = 0; for (let i = 0; i <= n; i++) for (const q of [y0 + .02, y0 + h / 2, y0 + h - .02]) if (inA(x + w * i / n, q)) cut++; if (!cut) { g.add(mesh(jitter(new THREE.BoxGeometry(w - .03, h, .5, 1, 1, 1), .05, j * 40 + ((x + 5) * 9 | 0)), cs[(r() * 4) | 0], x + w / 2, y0 + h / 2, -.25 + r() * .07)); } x += w; } }
+  // solid wall just behind the stones, with the arch cut out, so that no gap shows
+  const sh = new THREE.Shape(); sh.moveTo(-5, -4); sh.lineTo(5, -4); sh.lineTo(5, 8); sh.lineTo(-5, 8); sh.closePath(); const ho = new THREE.Path(); ho.moveTo(-W, 0); ho.lineTo(-W, S); ho.absarc(0, S, W, Math.PI, 0, true); ho.lineTo(W, 0); ho.closePath(); sh.holes.push(ho); const dn = new THREE.MeshLambertMaterial({ color: 0x9a8a76, flatShading: true, side: THREE.DoubleSide }); g.add(mesh(new THREE.ExtrudeGeometry(sh, { depth: 1.1, bevelEnabled: false, curveSegments: 10 }), dn, 0, 0, -1.25)); g.add(mesh(new THREE.PlaneGeometry(3, 5), M(0xb09c82), 0, 1.6, -1.2));
+  const vs = new THREE.MeshLambertMaterial({ color: 0xc8b490, emissive: 0xd08a38, flatShading: true }), rg = (x, y, a, w, h) => { const q = mesh(jitter(new THREE.BoxGeometry(w, h, .62), .03, 90 + g.children.length), vs, x, y, -.16); q.rotation.z = a; g.add(q); }; for (let i = 0; i < 9; i++) { const a = Math.PI * (i + .5) / 9; rg(Math.cos(a) * (W + .15), S + Math.sin(a) * (W + .15), a - Math.PI / 2, .37, .32); } for (const s of [-1, 1]) for (let i = 0; i < 5; i++) rg(s * (W + .15), .2 + i * .39, 0, .32, .37); g.add(box(2.7, .22, 1.0, M(0xc8b490), 0, -.11, .02));
+  return { g, vs };
+}
+// eight-pointed gleam
+export function bintang() { const t = canvasTex(512, 512, (c, w) => { c.translate(w / 2, w / 2); for (let i = 0; i < 8; i++) { c.save(); c.rotate(i * Math.PI / 4); const L = i % 2 ? 130 : 250, q = c.createLinearGradient(0, 0, 0, -L); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = q; c.beginPath(); c.moveTo(-13, 0); c.lineTo(0, -L); c.lineTo(13, 0); c.fill(); c.restore(); } }); const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, color: 0xfff2cc, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false })); s.renderOrder = 8; return s; }
+// olive branch along a curve; only olives, no other fruit
+export function zaitun(pts, seed, n = 16) {
+  const g = new THREE.Group(), r = rng(seed), cu = new THREE.CatmullRomCurve3(pts.map(q => V(...q))); g.add(mesh(new THREE.TubeGeometry(cu, 24, .035, 5), M(0x7a6040))); const lf = [0x7f9a52, 0x92aa66, 0x6a8848, 0xaebd8c].map(c => M(c, { side: THREE.DoubleSide })), ol = [0x8a9a34, 0x6f7f2a, 0x4a3a4a].map(c => M(c)); const lg = new THREE.OctahedronGeometry(1, 0); lg.scale(.075, .33, .022); lg.translate(0, .33, 0);
+  for (let i = 0; i < n; i++) { const u = .06 + .94 * i / (n - 1), q = cu.getPoint(u), t = cu.getTangent(u); for (const s of [-1, 1]) { const l = mesh(lg, lf[(r() * 4) | 0]); l.position.copy(q); const d = t.clone().add(V(-t.y * s, t.x * s, (r() - .5) * .8).multiplyScalar(.95)).normalize(); l.quaternion.setFromUnitVectors(V(0, 1, 0), d); l.scale.setScalar(.8 + r() * .45); g.add(l); } if (i % 3 === 1) { const o = mesh(new THREE.IcosahedronGeometry(.095, 1), ol[(r() * 3) | 0], q.x + (r() - .5) * .16, q.y - .2 - r() * .06, q.z + .08); o.scale.y = 1.35; g.add(o, cyl(.008, .008, .16, M(0x7a6040), o.position.x, o.position.y + .16, o.position.z, 4)); } } return g;
+}
+// ---------- the path of five lights
+export const jln = u => V(1.05 * Math.sin(u * 7.2 - .9) * (1 - .25 * u), 3.3 * u * u * .9 + .5 * u, 5.5 - 21 * u);
+export const LAMPU5 = [.27, .41, .56, .72, .90];
+export function jalanLima() {
+  const g = new THREE.Group(), r = rng(33), hy = z => { const u = clamp((5.5 - z) / 21, -.5, 1.4); return jln(Math.max(0, u)).y; }, geo = new THREE.PlaneGeometry(70, 60, 60, 60).rotateX(-Math.PI / 2), P = geo.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i) - 18, k = clamp((Math.abs(x) - 2.0) / 5); P.setXYZ(i, x + (r() - .5) * .4, hy(z) - .06 + k * (r() * .5 - .1 + .5 * Math.sin(x * .7 + z * .3)) + (z < -16 ? (z + 16) * .1 : 0), z); } geo.computeVertexNormals(); g.add(mesh(geo, M(0x35664e)));
+  for (let i = 0; i < 64; i++) { const u = -.12 + i / 63 * 1.12, a = u < 0 ? V(jln(0).x + u * 6, 0, 5.5 - 21 * u) : jln(u), b = jln(Math.max(0, u) + .02), q = mesh(jitter(new THREE.BoxGeometry(1.25, .08, .34), .05, i), M(i % 2 ? 0xb8a888 : 0xa89878), a.x, a.y + .01, a.z); q.rotation.y = Math.atan2(b.x - a.x, b.z - a.z) + Math.PI; g.add(q); }
+  for (let i = 0; i < 40; i++) { const s = i % 2 ? 1 : -1, z = 4 - i * .7, x = s * (4.2 + r() * 5), q = i % 4 ? tree(300 + i, 1.0 + r() * .8, [0x3a7a55, 0x34705a][i % 2]) : palm(300 + i, 1.4); q.position.set(x, hy(z) - .1, z); g.add(q); }
+  const L = LAMPU5.map((u, i) => { const c = jln(u), s = i % 2 ? -1 : 1, q = new THREE.Group(); q.position.set(c.x + s * (i === 1 ? 1.95 : .92), c.y, c.z); const o = basic(0x55586a, { fog: false }), h = gl(0xffd070, 2.6, 0, 1.0, .1, 0, 3), po = mesh(new THREE.PlaneGeometry(4.4, 4.4).rotateX(-Math.PI / 2), basic(0xffc060, { map: glow(0xffffff, 1).material.map, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), 0, .14, 0); const br = M(0xb98030); q.add(cyl(.05, .07, .72, M(0x5a4a3a), 0, .36, 0, 6), cyl(.17, .1, .06, br, 0, .75, 0, 6), mesh(new THREE.IcosahedronGeometry(.17, 1), o, 0, .95, 0), mesh(new THREE.ConeGeometry(.2, .17, 6), br, 0, 1.2, 0), h, po); g.add(q); return { q, o, h, po, set(k, fl) { o.color.setHex(0x4a4f68).lerp(new THREE.Color(0xfff2c4), k); h.material.opacity = .85 * k; h.scale.setScalar(2.4 + 1.6 * fl); po.material.opacity = .55 * k; } }; });
+  return { g, L };
+}

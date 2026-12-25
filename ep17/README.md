@@ -19,7 +19,7 @@ Low-poly 3D vertical explainer (1080×1920, 30 fps, 1:26), same look and pipelin
 | 7 Tambah minyak | 0:50–0:59 | Tiga kali tuang, cahaya tidak berubah |
 | 8 Noda | 0:59–1:03 | Tiga lapis jelaga |
 | 9 Jernihkan hati | 1:03–1:10 | Kain putih mengelap kaca, bilik terang |
-| 10 CTA | 1:10–1:26 | Keluar tingkap ke masjid, syiling RM1, QR + akaun 9 saat |
+| 10 CTA | 1:10–1:26 | Keluar tingkap ke masjid, syiling RM1, QR + akaun 8 saat |
 
 Before publishing: the "Perlu disahkan" list in the storyboard is still open. QR code and account number are the ones used since EP1. The mosque is the series model; no photo of the real building was supplied. The optional bridge to the CTA (An-Nur 36) is not used.
 

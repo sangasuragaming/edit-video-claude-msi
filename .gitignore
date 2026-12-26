@@ -76,3 +76,8 @@ ep19/out/parts.txt
 ep19/out/stills/
 ep19/out/*.wav
 ep19/out/render.txt
+ep20/out/part_*.mp4
+ep20/out/parts.txt
+ep20/out/stills/
+ep20/out/*.wav
+ep20/out/render.txt

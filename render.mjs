@@ -3,6 +3,7 @@
 //   node render.mjs video [workers]            -> out/part_*.mp4
 //   RANGE=51,64 node render.mjs video [workers] -> only those seconds, as out/part_*.mp4
 //   EP=ep2 node render.mjs ...                 -> renders ep2/src/index.html into ep2/out
+//   Q='episod=23' EP=... node render.mjs ...   -> extra query for the page
 import { chromium } from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -28,7 +29,7 @@ async function openPage(browser, port) {
   const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
   page.on('pageerror', e => console.error('PAGEERROR', e.message));
   page.on('console', m => { if (m.type() === 'error') console.error('CONSOLE', m.text()); });
-  await page.goto(`http://localhost:${port}/${EP}src/index.html?render=1`);
+  await page.goto(`http://localhost:${port}/${EP}src/index.html?render=1${process.env.Q ? '&' + process.env.Q : ''}`);
   await page.waitForFunction(() => window.ready && window.renderAt, null, { timeout: 120000 });
   await page.evaluate(() => window.ready);
   return page;

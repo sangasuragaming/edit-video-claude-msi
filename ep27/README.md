@@ -39,5 +39,5 @@ python3 ep27/audio/build_audio.py
 EP=ep27 node render.mjs video 4
 cd ep27/out && ffmpeg -f concat -safe 0 -i parts.txt -i audio_mix.wav -map 0:v -map 1:a -c:v copy \
   -af volume=-3.2dB -ar 48000 -c:a aac -b:a 192k -movflags +faststart EP27_Video_Al-Isra-17-26-27_v1.mp4
-# infaq screen with the QR code of the series: same command with RANGE=160,170.6 Q='qr=1', then join
+# QR-siri version: keep the parts, render RANGE=161,170.6 Q='qr=1' EP=ep27, cut the last part at 161 s, join and mux the same way
 ```

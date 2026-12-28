@@ -107,3 +107,8 @@ ep26/out/parts.txt
 ep26/out/stills/
 ep26/out/*.wav
 ep26/out/render.txt
+ep27/out/part_*.mp4
+ep27/out/parts.txt
+ep27/out/stills/
+ep27/out/*.wav
+ep27/out/render.txt

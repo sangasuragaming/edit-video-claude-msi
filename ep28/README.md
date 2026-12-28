@@ -37,7 +37,9 @@ node ep28/audio/build_ayat.mjs <path to quran-json/dist/quran.json>   # src/ayat
 node ep28/audio/export_cues.mjs         # audio/cues.json
 python3 ep28/audio/build_audio.py
 EP=ep28 node render.mjs video 4
-cd ep28/out && ffmpeg -f concat -safe 0 -i parts.txt -i audio_mix.wav -map 0:v -map 1:a -c:v copy \
+cd ep28/out && ffmpeg -f concat -safe 0 -i parts.txt -i audio_mix.wav -map 0:v -map 1:a \
+  -c:v libx264 -preset medium -crf 21.5 -pix_fmt yuv420p \
   -af volume=-3.2dB -ar 48000 -c:a aac -b:a 192k -movflags +faststart EP28_Video_Al-Ankabut-29-62-64_v1.mp4
+# the parts (crf 17) come to 170 MB because of the rain and the petals, so the video is encoded once more to stay under 100 MB
 # QR-siri version: keep the parts, render RANGE=183,192.7 Q='qr=1' EP=ep28, cut the last part at 183 s, join and mux the same way
 ```

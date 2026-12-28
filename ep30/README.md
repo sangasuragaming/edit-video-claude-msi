@@ -41,7 +41,7 @@ python3 ep30/audio/build_audio.py
 RANGE=0,176 EP=ep30 node render.mjs video 4            # keep the parts of each run apart
 RANGE=176,185 EP=ep30 node render.mjs video 4          # infaq screen, empty slot
 RANGE=176,185 Q='qr=1' EP=ep30 node render.mjs video 4 # infaq screen, series QR
-# list the parts in order in parts.txt, then
+# render.mjs rewrites parts.txt on every run: list the parts in order again, then
 ffmpeg -f concat -safe 0 -i parts.txt -i audio_mix.wav -map 0:v -map 1:a \
   -c:v libx264 -preset medium -crf 21.5 -pix_fmt yuv420p \
   -af volume=-3.2dB -ar 48000 -c:a aac -b:a 192k -movflags +faststart EP30_Video_Al-Anam-6-59_v1.mp4

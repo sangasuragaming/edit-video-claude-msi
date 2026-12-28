@@ -112,3 +112,8 @@ ep27/out/parts.txt
 ep27/out/stills/
 ep27/out/*.wav
 ep27/out/render.txt
+ep28/out/part_*.mp4
+ep28/out/parts.txt
+ep28/out/stills/
+ep28/out/*.wav
+ep28/out/*.log

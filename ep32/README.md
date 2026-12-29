@@ -43,6 +43,8 @@ EP=ep32 node render.mjs video 4                        # empty slot; keep the pa
 RANGE=184,192.6 Q='qr=1' EP=ep32 node render.mjs video 4 # infaq screen, series QR
 # render.mjs rewrites parts.txt on every run: list the parts in order again, then
 ffmpeg -f concat -safe 0 -i parts.txt -i audio_mix.wav -map 0:v -map 1:a \
-  -c:v libx264 -preset medium -crf 21.5 -pix_fmt yuv420p \
+  -c:v libx264 -preset slow -crf 24 -pix_fmt yuv420p \
   -af volume=-3.2dB -ar 48000 -c:a aac -b:a 192k -movflags +faststart EP32_Video_Abasa-80-24-32_v1.mp4
 ```
+CRF 24 instead of the usual 21.5 keeps the file under GitHub's 100 MB: the moving rice leaves need many bits.
+Check the finished film for single broken frames (the software renderer once drew a floor board across the picture at 2:42.8; the boards are hidden there now).

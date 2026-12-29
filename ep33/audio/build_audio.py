@@ -69,7 +69,7 @@ kepak(C['keluar'] + .1, 1.7, .070, p0=.5, p1=.8); kepak(C['pulang'] + .3, 1.6, .
 for x in (C['hadis13'] + 1.6, C['esok'] + 1.1, C['esok'] + 2.6, B[16] + .9): cicit(x, .012, 3500 + 900 * rng.random(), 3, rng.random())
 # air carried along with the camera and the changes of the tree
 tiup(C['morph'] + .1, 2.6, .030, 300, 2600); tiup(C['tiga'] - .4, 1.5, .020, 260, 1700); tiup(C['surah4'] - .5, 1.6, .022, 300, 2200); tiup(B[5] - .3, 1.8, .024, 200, 1300); tiup(C['yakin6'] + .1, 1.8, .014, 300, 1800); tiup(C['rasul7'] - .7, 1.8, .026, 260, 2000); tiup(C['t8'] - .25, .9, .030, 600, 4200)
-tiup(C['kembali'] - .4, 2.6, .036, 160, 1200); tiup(C['tanpa'] - 5, 4.6, .014, 300, 1700, puncak=.7); tiup(B[14] - .4, 1.7, .024, 260, 1900); tiup(M15, 2.4, .030, 300, 2800); tiup(B[16] - .45, 1.5, .034, 400, 3600); tiup(C['jom'] - .7, .8, .022, 400, 2600); tiup(C['qr'] - .3, 1.3, .024, 500, 3800)
+tiup(C['kembali'] - .4, 2.6, .036, 160, 1200); tiup(C['tanpa'] - 5, 4.6, .014, 300, 1700, puncak=.7); tiup(B[14] - .4, 1.7, .024, 260, 1900); tiup(M15, 2.4, .030, 300, 2800); tiup(B[16] - .45, 1.5, .034, 400, 3600); tiup(C['jom'] - .1, .8, .022, 400, 2600); tiup(C['qr'] - .3, 1.3, .024, 500, 3800)
 # one ringgit goes into the box
 tiup(C['rm'] - .6, .9, .020, 1800, 6500); tiup(C['rm'] + .28, .5, .046, 1500, 6800, puncak=.25); tup(C['rm'] + .74, .30, .5, 110, 900)
 

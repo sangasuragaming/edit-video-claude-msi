@@ -127,3 +127,8 @@ ep30/out/parts.txt
 ep30/out/*/
 ep30/out/*.wav
 ep30/out/*.log
+ep31/out/part_*.mp4
+ep31/out/parts.txt
+ep31/out/*/
+ep31/out/*.wav
+ep31/out/*.log

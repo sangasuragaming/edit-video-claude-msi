@@ -46,8 +46,9 @@ EP=ep34 node render.mjs video 4                             # empty slot; keep t
 RANGE=200,209.5 Q='qr=1' EP=ep34 node render.mjs video 4    # infaq screen, series QR
 # render.mjs rewrites parts.txt on every run: list the parts in order again, then
 ffmpeg -f concat -safe 0 -i parts.txt -i audio_mix.wav -map 0:v -map 1:a \
-  -c:v libx264 -preset slow -crf 23.6 -pix_fmt yuv420p \
+  -c:v libx264 -preset slow -crf 25.3 -pix_fmt yuv420p \
   -af volume=-2.0dB -ar 48000 -c:a aac -b:a 192k -movflags +faststart EP34_Video_Ibrahim-14-24-27_v1.mp4
 ```
+CRF 25.3 keeps the file under GitHub's 100 MB (23.6 gives 112 MB).
 If only some shots change, render those seconds with RANGE and put them in with ffmpeg's trim and concat filters; the camera path is a spline, so render from the key before the change to the key after the next one.
 Check the finished film for single broken frames, and the panels of babak 6, 7, 10, 13 and 15 for the Arabic text.

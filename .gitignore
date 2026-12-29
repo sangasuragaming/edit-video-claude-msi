@@ -139,3 +139,9 @@ ep32/out/*/
 ep32/out/*.wav
 ep32/out/*.log
 ep32/out/gabung*.txt
+ep33/out/part_*.mp4
+ep33/out/parts.txt
+ep33/out/*/
+ep33/out/*.wav
+ep33/out/*.log
+ep33/out/gabung*.txt

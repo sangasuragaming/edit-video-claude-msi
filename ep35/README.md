@@ -45,7 +45,7 @@ EP=ep35 node render.mjs video 4                             # empty slot; keep t
 RANGE=213,222 Q='qr=1' EP=ep35 node render.mjs video 4      # infaq screen, series QR
 # render.mjs rewrites parts.txt on every run: list the parts in order again, then
 ffmpeg -f concat -safe 0 -i parts.txt -i audio_mix.wav -map 0:v -map 1:a \
-  -c:v libx264 -preset slow -crf CRF_ -pix_fmt yuv420p \
+  -c:v libx264 -preset slow -crf 23.5 -pix_fmt yuv420p \
   -af volume=-2.0dB -ar 48000 -c:a aac -b:a 192k -movflags +faststart EP35_Video_Luqman-31-12_v1.mp4
 ```
 If only some shots change, render those seconds with RANGE and put them in with ffmpeg's trim and concat filters; the camera path is a spline, so render from the key before the change to the key after the next one.

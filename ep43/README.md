@@ -46,6 +46,6 @@ EP=ep43 RANGE=186,196.9 Q='qr=1' node render.mjs video 4      # infaq screen, se
 # render.mjs rewrites parts.txt on every run: list the parts in order again, then
 ffmpeg -f concat -safe 0 -i parts.txt -i audio_mix.wav -map 0:v -map 1:a \
   -c:v libx264 -preset slow -crf 23.5 -pix_fmt yuv420p \
-  -af volume=-XdB -ar 48000 -c:a aac -b:a 192k -movflags +faststart EP43_Video_Luqman-31-19_v1.mp4
+  -af volume=-3.6dB -ar 48000 -c:a aac -b:a 192k -movflags +faststart EP43_Video_Luqman-31-19_v1.mp4
 ```
 `?cepat=1` skips the warm-up of the page and `?set=AR` builds only the sets with these letters, for quick stills. Check the finished film for single broken frames, and the panels of babak 4, 8, 9, 12, 14 and 16 for the Arabic text.

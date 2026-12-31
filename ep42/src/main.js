@@ -163,7 +163,7 @@ const kabusPx = t => { view(napas(F.w.k2(t), t, .6), .06); return project(KABUS,
 function buildTanda() {
   const s = F.t = { sc: new THREE.Scene() }, sc = s.sc; sc.fog = new THREE.Fog(0x141a58, 16, 44); s.L = lights(sc, {}); s.g = empatTanda(); sc.add(s.g); shadows(sc, s.L.dir, 10, 2048); noCast(sc); const T = C.baris6, K = (t, x, d = 16.6) => [t, x + .1, 2.9, d, x, 1.30, 0, 32, 662];
   s.kam = jalur([K(C.larut6[0], -.9, 17), K(T[0], 0), K(T[1] - .75, .25), K(T[1] + .30, SX), K(T[2] - .70, SX + .22), K(T[2] + .30, SX * 2), K(T[3] - .62, SX * 2 + .22), K(T[3] + .40, SX * 3), K(C.larut7[1] + .1, SX * 3 + .2, 15.2)]);
-  s.draw = t => { view(napas(s.kam(t), t, .5)); langit(s, ['tanda', 'tanda', 0], t, T1.set(s.kam(t)[3], 0, 0)); s.g.set({ t, k: T.map((a, i) => eio(p(t, a - (i ? .35 : .15), a + .55)) * (i < 3 ? 1 - .55 * eio(p(t, T[i + 1] - .3, T[i + 1] + .5)) : 1)) }); renderer.render(sc, cam); };
+  s.draw = t => { view(napas(s.kam(t), t, .5)); langit(s, ['tanda', 'tanda', 0], t, T1.set(s.kam(t)[3], 0, 0)); s.g.set({ t, k: T.map((a, i) => (i ? eio(p(t, a - .35, a + .55)) : .55 * eio(p(t, C.larut6[0] + .2, C.larut6[1] + 1.2)) + .45 * eio(p(t, a - .15, a + .55))) * (i < 3 ? 1 - .55 * eio(p(t, T[i + 1] - .3, T[i + 1] + .5)) : 1)) }); renderer.render(sc, cam); };
 }
 // ================================================================ set Q: the child, his father and the letters (7)
 function buildMengeja() {

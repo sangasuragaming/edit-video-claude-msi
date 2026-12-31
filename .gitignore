@@ -194,3 +194,10 @@ ep41/out/*.wav
 ep41/out/*.log
 ep41/out/log_*.txt
 ep41/out/gabung*.txt
+ep43/out/part_*.mp4
+ep43/out/parts.txt
+ep43/out/*/
+ep43/out/*.wav
+ep43/out/*.log
+ep43/out/log_*.txt
+ep43/out/gabung*.txt

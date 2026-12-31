@@ -187,3 +187,10 @@ ep40/out/*/
 ep40/out/*.wav
 ep40/out/*.log
 ep40/out/gabung*.txt
+ep41/out/part_*.mp4
+ep41/out/parts.txt
+ep41/out/*/
+ep41/out/*.wav
+ep41/out/*.log
+ep41/out/log_*.txt
+ep41/out/gabung*.txt

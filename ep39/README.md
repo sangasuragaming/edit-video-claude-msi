@@ -46,6 +46,6 @@ EP=ep39 RANGE=190,203.6 Q='qr=1' node render.mjs video 4    # infaq screen, seri
 # render.mjs rewrites parts.txt on every run: list the parts in order again, then
 ffmpeg -f concat -safe 0 -i parts.txt -i audio_mix.wav -map 0:v -map 1:a \
   -c:v libx264 -preset slow -crf 23.5 -pix_fmt yuv420p \
-  -af volume=-XdB -ar 48000 -c:a aac -b:a 192k -movflags +faststart EP39_Video_Al-Anbiya-21-1_v1.mp4
+  -af volume=-4dB -ar 48000 -c:a aac -b:a 192k -movflags +faststart EP39_Video_Al-Anbiya-21-1_v1.mp4
 ```
 `?cepat=1` skips the warm-up of the page, for quick stills. Check the finished film for single broken frames, and the panels of babak 3, 5, 6 and 14 for the Arabic text.

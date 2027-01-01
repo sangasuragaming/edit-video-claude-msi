@@ -213,3 +213,10 @@ ep44/out/parts*.txt
 ep44/out/stills/
 ep44/out/*.wav
 ep44/out/render*.txt
+ep45/out/part_*.mp4
+ep45/out/parts*.txt
+ep45/out/stills/
+ep45/out/*.wav
+ep45/out/render*.txt
+ep45/out/*.log
+ep45/out/gabung*.txt

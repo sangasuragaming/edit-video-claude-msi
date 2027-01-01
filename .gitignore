@@ -208,3 +208,8 @@ ep43/out/*.wav
 ep43/out/*.log
 ep43/out/log_*.txt
 ep43/out/gabung*.txt
+ep44/out/part_*.mp4
+ep44/out/parts*.txt
+ep44/out/stills/
+ep44/out/*.wav
+ep44/out/render*.txt

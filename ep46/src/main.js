@@ -167,7 +167,7 @@ function buildT() {
 function buildF() { const s = F.F = setBaru(() => new THREE.Group(), 'kosong', 4, 256); s.L.dir.castShadow = false; s.kam = () => [0, 0, 8, 0, 0, 0, 42, 0]; s.kemas = () => {}; }
 // ================================================================ K: the siwak and the line (8)
 function buildK() {
-  const s = F.K = setBaru(siwakKain, 'kain', 6, 2048), g = s.g; s.aim.set(0, .2, 0); const k = jalur([[L[8][0], .3, 5.9, 5.2, 0, .1, -.1, 40, 20], [C.panel8 - .2, .1, 5.5, 4.6, 0, .1, -.1, 40, 20], [C.panel8 + .6, 0, 6.6, 5.2, 0, .1, -.2, 40, 390], [C.panel8b, 0, 6.6, 5.1, 0, .1, -.2, 40, 390], [C.panel8b + .8, 0, 7.0, 5.4, 0, .1, -.5, 40, 590], [C.kosong8[0] + .5, 0, 6.8, 5.2, 0, .1, -.5, 40, 590]]); s.kam = t => napas(k(t), t, .4); s.kemas = t => g.set(p(t, C.had8, C.had8 + 1.1), t);
+  const s = F.K = setBaru(siwakKain, 'kain', 6, 2048), g = s.g; s.aim.set(0, .2, 0); const k = jalur([[L[8][0], .3, 5.9, 5.2, 0, .1, -.1, 40, 20], [C.panel8 - .2, .1, 5.5, 4.6, 0, .1, -.1, 40, 20], [C.panel8 + .6, 0, 6.6, 5.2, 0, .1, -.2, 40, 590], [C.panel8b, 0, 6.6, 5.1, 0, .1, -.2, 40, 590], [C.panel8b + .8, 0, 7.0, 5.4, 0, .1, -.5, 40, 590], [C.kosong8[0] + .5, 0, 6.8, 5.2, 0, .1, -.5, 40, 590]]); s.kam = t => napas(k(t), t, .4); s.kemas = t => g.set(p(t, C.had8, C.had8 + 1.1), t);
 }
 // ================================================================ G: the small lights (9)
 function buildG() {

@@ -220,3 +220,11 @@ ep45/out/*.wav
 ep45/out/render*.txt
 ep45/out/*.log
 ep45/out/gabung*.txt
+ep46/out/part_*.mp4
+ep46/out/parts*.txt
+ep46/out/r[0-9q]/
+ep46/out/stills/
+ep46/out/*.wav
+ep46/out/render*.txt
+ep46/out/*.log
+ep46/out/gabung*.txt

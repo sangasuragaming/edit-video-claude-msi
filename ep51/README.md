@@ -53,4 +53,4 @@ ffmpeg -f concat -safe 0 -i parts.txt -i audio_mix.wav -map 0:v -map 1:a \
   -c:v libx264 -preset slow -crf 23.5 -pix_fmt yuv420p \
   -af volume=-3.2dB -ar 48000 -c:a aac -b:a 192k -movflags +faststart EP51_Video_Ar-Rum-30-58-59_v1.mp4
 ```
-`?cepat=1` skips the warm-up of the page and `?set=SM` builds only the sets with these letters (S porch, K table, D coins, W windows, H hill, B room, G dark, M mosque), for quick stills; a still inside a transition needs both neighbours, and the open door of babak 12 needs `SM`. Check the finished film for single broken frames, and the panels of babak 3, 5, 6, 7, 8, 9 and 11 for the Arabic text.
+`?cepat=1` skips the warm-up of the page and `?set=SM` builds only the sets with these letters (S porch, K table, D coins, W windows, H hill, B room, G dark, M mosque), for quick stills; a still inside a transition needs both neighbours, and the open door of babak 12 needs `SM`. The first file is one full run. The second file is the same run up to 255.0 s, then the infaq screen with `qr=1`. Check the finished film for single broken frames, and the panels of babak 3, 5, 6, 7, 8, 9 and 11 for the Arabic text.

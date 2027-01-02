@@ -39,6 +39,6 @@ EP=ep48 RANGE=191.5,201.2 Q='qr=1' node render.mjs video 4  # infaq screen, seri
 # render.mjs rewrites parts.txt on every run: list the parts in order again, then
 ffmpeg -f concat -safe 0 -i parts.txt -i audio_mix.wav -map 0:v -map 1:a \
   -c:v libx264 -preset slow -crf 23.5 -pix_fmt yuv420p \
-  -af volume=-XdB -ar 48000 -c:a aac -b:a 192k -movflags +faststart EP48_Video_Al-Mulk-67-18_v1.mp4
+  -af volume=-3.2dB -ar 48000 -c:a aac -b:a 192k -movflags +faststart EP48_Video_Al-Mulk-67-18_v1.mp4
 ```
 `?cepat=1` skips the warm-up of the page and `?set=GL` builds only the sets with these letters, for quick stills (neighbouring sets are needed for a still inside a transition). Check the finished film for single broken frames, and the panels of babak 3, 6 and 9 for the Arabic text.

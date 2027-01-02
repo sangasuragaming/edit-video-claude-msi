@@ -116,13 +116,15 @@ bed += burung(env([(0, 0), (L[11][0], 0), (L[11][1] + .6, .0045), (K['naik11'], 
 tiup(K['naik11'], 1.1, .009, 400, 2600); tiup(K['qr'] - .6, 1.2, .012, 500, 3800)
 # verses, hadith and the words of the scholars: almost only the voice
 TENANG = {'p3': (K['panel3'], L[4][0] - .1), 'p6': (K['panel6'], K['panel6b'] - .9), 'p6b': (K['panel6b'], K['pantas6'] - .3), 'p7': (K['tegas7'][1] + .9, L[7][1] + 12.1), 'p9': (K['panel9'] + 1.0, L[10][0] - .1)}
+def halus_(x, k):  # np.convolve(x, k / k.sum(), 'same') by FFT: seconds, not minutes
+    m = len(k); n = 1 << int(np.ceil(np.log2(len(x) + m))); y = np.fft.irfft(np.fft.rfft(x, n) * np.fft.rfft(k / k.sum(), n), n); a = (m - 1) // 2; return y[a:a + len(x)]
 z = np.ones(N)
 for a, b in TENANG.values(): z = np.where((t > a) & (t < b), .55, z)
-k = np.hanning(int(.5 * R)); z = np.convolve(z, k / k.sum(), 'same'); bed *= z[:, None]
+k = np.hanning(int(.5 * R)); z = halus_(z, k); bed *= z[:, None]
 
 # ================================================================ under the voice
 vo, _ = sf.read(root / 'out' / 'vo.wav'); vo = vo if vo.ndim == 1 else vo[:, 0]; vo = np.pad(vo[:N], (0, max(0, N - len(vo))))
-e = np.convolve(np.abs(vo), np.ones(6615) / 6615, 'same'); duck = 1 - .45 * np.clip(e / .05, 0, 1); bed *= 2.9
+e = halus_(np.abs(vo), np.ones(6615)); duck = 1 - .45 * np.clip(e / .05, 0, 1); bed *= 2.9
 mix = bed * duck[:, None] + vo[:, None]; mix *= np.clip((DUR - t) / .8, 0, 1)[:, None]; pk = np.abs(mix).max()
 sf.write(root / 'out' / 'audio_mix.wav', mix / max(1, pk / .985), R, subtype='PCM_24')
 db = lambda x: 20 * np.log10(np.sqrt((x ** 2).mean()) + 1e-9)

@@ -244,3 +244,11 @@ ep48/out/*.wav
 ep48/out/render*.txt
 ep48/out/*.log
 ep48/out/gabung*.txt
+ep49/out/part_*.mp4
+ep49/out/parts*.txt
+ep49/out/r[0-9q]/
+ep49/out/stills/
+ep49/out/*.wav
+ep49/out/render*.txt
+ep49/out/*.log
+ep49/out/gabung*.txt

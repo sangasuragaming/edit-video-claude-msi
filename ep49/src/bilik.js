@@ -58,7 +58,7 @@ const ATAS = [['Rumah', 'lebih besar', 'rumah', '#d9a466', 0, .00], ['Kereta', '
 // how a box falls: u = seconds after it is let go. Returns [height above its place, squash]
 export const jatuh = (u, T = .36, H = 5.6) => { if (u < 0) return [99, 1]; if (u < T) return [H * (1 - (u / T) ** 2), 1]; const e = u - T, b = .11 * Math.exp(-e * 9) * Math.abs(Math.sin(e * 15)); return [b, 1 - .09 * Math.exp(-e * 15) * Math.cos(e * 26)]; };
 export function ruangTamu() {
-  const g = G(), { X, zb, zp, H } = RM; g.add(lantai());
+  const g = G(), { X, zb, zp, H } = RM; g.ubin = lantai(); g.add(g.ubin);
   g.blk = bakar(tembok('x', zb, 1, -X, X, { u0: TK.x - TK.w / 2, u1: TK.x + TK.w / 2, y0: TK.y0, y1: TK.y1 })); g.kiri = bakar(tembok('z', -X, 1, zb, zp, { u0: PT.z0, u1: PT.z1, y0: 0, y1: PT.h })); g.kanan = bakar((() => { const s = tembok('z', X, -1, zb, zp, { u0: 20, u1: 20, y0: 0, y1: H }); return s; })()); g.add(g.blk, g.kiri, g.kanan);
   g.siling = bakar((() => { const s = G(); s.add(box(2 * X, .2, zp - zb, M(0xa9a4d8), 0, H + .1, (zb + zp) / 2)); for (let i = 0; i < 6; i++) s.add(box(2 * X, .16, .2, M(0x9a6238), 0, H - .06, -2.4 + i * 2.7)); return s; })()); g.add(g.siling);
   // the lighter places on the wall where pictures have hung, each with its nail

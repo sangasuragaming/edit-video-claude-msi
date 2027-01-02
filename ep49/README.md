@@ -42,4 +42,4 @@ ffmpeg -f concat -safe 0 -i parts.txt -i audio_mix.wav -map 0:v -map 1:a \
   -c:v libx264 -preset slow -crf 23.5 -pix_fmt yuv420p \
   -af volume=-3.2dB -ar 48000 -c:a aac -b:a 192k -movflags +faststart EP49_Video_At-Takathur-102-1-8_v1.mp4
 ```
-`?cepat=1` skips the warm-up of the page and `?set=RL` builds only the sets with these letters, for quick stills (neighbouring sets are needed for a still inside a transition). Check the finished film for single broken frames, and the panels of babak 3, 4, 6, 7, 8, 9 and 10 for the Arabic text.
+`?cepat=1` skips the warm-up of the page and `?set=RL` builds only the sets with these letters, for quick stills (neighbouring sets are needed for a still inside a transition). v1 was joined from the full run plus two pieces drawn again after a fix (71–88.5 s and 184–187.5 s); a fresh full run gives the same film. Check the finished film for single broken frames, and the panels of babak 3, 4, 6, 7, 8, 9 and 10 for the Arabic text.
